@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
@@ -12,13 +13,16 @@ export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
-      spacing={2}
-      className="mb-5"
-      alignItems={{ xs: 'flex-start', sm: 'center' }}
+      spacing={{ xs: 1.5, sm: 2 }}
+      className="mb-4 sm:mb-5"
+      alignItems={{ xs: 'stretch', sm: 'center' }}
       justifyContent="space-between"
     >
-      <div>
-        <Typography variant="h1" sx={{ fontSize: '1.75rem', fontWeight: 700 }}>
+      <Box className="min-w-0">
+        <Typography
+          variant="h1"
+          sx={{ fontSize: 'clamp(1.35rem, 1rem + 2.4vw, 1.75rem)', fontWeight: 700 }}
+        >
           {title}
         </Typography>
         {subtitle ? (
@@ -26,8 +30,14 @@ export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
             {subtitle}
           </Typography>
         ) : null}
-      </div>
-      {action}
+      </Box>
+      {action ? (
+        // Stretch actions on phones so full-width buttons stay thumb friendly,
+        // shrink to content from `sm` upwards.
+        <Box sx={{ display: 'flex', alignItems: 'center', '& > *': { maxWidth: '100%' } }}>
+          {action}
+        </Box>
+      ) : null}
     </Stack>
   )
 }

@@ -37,18 +37,23 @@ function GroupLayout() {
     <>
       <Paper
         variant="outlined"
-        className="mb-5 p-4"
+        className="mb-4 p-3 sm:mb-5 sm:p-4"
         sx={{ borderColor: '#e6e8f0' }}
       >
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
-          spacing={2}
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          spacing={{ xs: 2, sm: 2 }}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
           justifyContent="space-between"
         >
-          <div>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography variant="h2" sx={{ fontSize: '1.4rem' }}>
+          <Box className="min-w-0">
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              className="flex-wrap"
+            >
+              <Typography variant="h2" sx={{ fontSize: 'clamp(1.1rem, 0.95rem + 1.6vw, 1.4rem)' }}>
                 {mockGroup.name}
               </Typography>
               <Chip
@@ -58,14 +63,19 @@ function GroupLayout() {
                 variant="outlined"
               />
             </Stack>
-            <Typography variant="body2" color="text.secondary" className="mt-1">
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              className="mt-1"
+              sx={{ wordBreak: 'break-word' }}
+            >
               Invite code{' '}
               <Box component="code" sx={{ fontWeight: 600 }}>
                 {mockGroup.inviteCode}
               </Box>{' '}
               · join URL /join/{mockGroup.inviteCode}
             </Typography>
-          </div>
+          </Box>
 
           <LinkButton
             to="/join/$code"
@@ -81,9 +91,17 @@ function GroupLayout() {
       <Tabs
         value={activeIndex}
         variant="scrollable"
+        scrollButtons="auto"
         allowScrollButtonsMobile
-        className="mb-5"
-        sx={{ borderBottom: '1px solid #e6e8f0' }}
+        // Edge-to-edge swipeable tabs on phones, aligned with the container
+        // from `sm` upwards.
+        sx={{
+          mb: { xs: 3, sm: 5 },
+          borderBottom: '1px solid #e6e8f0',
+          minHeight: 44,
+          mx: { xs: -2, sm: 0 },
+          px: { xs: 1, sm: 0 },
+        }}
       >
         {tabs.map((tab) => (
           <LinkTab

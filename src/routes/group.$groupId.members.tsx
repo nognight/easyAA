@@ -37,7 +37,7 @@ function MembersPage() {
         subtitle="Leaving a group is a soft delete — historical records are preserved."
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2 md:gap-4">
         <Card>
           <CardContent>
             <Typography variant="h6" className="mb-3">
@@ -112,7 +112,12 @@ function MembersPage() {
 
                 <form.Subscribe selector={(state) => [state.canSubmit]}>
                   {([canSubmit]) => (
-                    <Button type="submit" variant="contained" disabled={!canSubmit}>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      size="large"
+                      disabled={!canSubmit}
+                    >
                       Add member
                     </Button>
                   )}

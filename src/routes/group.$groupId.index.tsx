@@ -46,7 +46,7 @@ function GroupDashboardPage() {
         }
       />
 
-      <Grid container spacing={2}>
+      <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
             label="Total expenses"
@@ -81,7 +81,7 @@ function GroupDashboardPage() {
         </Grid>
       </Grid>
 
-      <Grid container spacing={2} className="mt-1">
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} className="mt-1">
         <Grid size={{ xs: 12, md: 7 }}>
           <Card className="h-full">
             <CardContent>
@@ -91,7 +91,9 @@ function GroupDashboardPage() {
                 alignItems="center"
                 className="mb-2"
               >
-                <Typography variant="h6">Recent expenses</Typography>
+                <Typography variant="h6" sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}>
+                  Recent expenses
+                </Typography>
                 <LinkButton
                   to="/group/$groupId/bills"
                   params={{ groupId }}

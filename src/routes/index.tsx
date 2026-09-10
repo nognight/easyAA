@@ -50,7 +50,7 @@ function HomePage() {
         title="Group expense sharing, minus the spreadsheet"
         subtitle="Create a group, share the QR code, and let EasyAA handle the AA math."
         action={
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} rowGap={1} flexWrap="wrap">
             <LinkButton
               to="/group/create"
               variant="contained"
@@ -68,14 +68,16 @@ function HomePage() {
         }
       />
 
-      <Grid container spacing={2}>
+      <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         {highlights.map((item) => (
           <Grid key={item.title} size={{ xs: 12, sm: 6 }}>
             <Card className="h-full">
               <CardContent>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   {item.icon}
-                  <Typography variant="h6">{item.title}</Typography>
+                  <Typography variant="h6" sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}>
+                    {item.title}
+                  </Typography>
                 </Stack>
                 <Typography
                   variant="body2"

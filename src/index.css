@@ -7,8 +7,13 @@
   --color-brand-500: #4f7cff;
   --color-brand-600: #3b63e0;
   --color-brand-700: #2f4fb4;
+
+  /* Extra-narrow phones (iPhone SE / iPhone 5 class, 320px wide). */
+  --breakpoint-xs: 24rem;
 }
 
+/* Tailwind v4 defaults treat `sm` as 640px; the app also targets phones
+   between 320px and 640px, so make sure the root never overflows. */
 html,
 body,
 #root {
@@ -19,4 +24,32 @@ body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Fills the notch area behind the sticky app bar / bottom safe area. */
+  background-color: #f6f7fb;
+}
+
+/* Never let long titles, invite codes or emails push the layout sideways. */
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+code {
+  overflow-wrap: anywhere;
+}
+
+/* The app shell already handles its own horizontal padding; only allow
+   vertical rubber-banding, not sideways scrolling of the whole page. */
+#root {
+  overflow-x: clip;
 }
