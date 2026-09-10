@@ -1,0 +1,106 @@
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useForm } from '@tanstack/react-form'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import { PageHeader } from '~/components/PageHeader'
+
+export const Route = createFileRoute('/join/$code')({
+  component: JoinGroupPage,
+})
+
+function JoinGroupPage() {
+  const { code } = Route.useParams()
+  const navigate = useNavigate()
+
+  const form = useForm({
+    defaultValues: { displayName: '' },
+    onSubmit: async ({ value }) => {
+      console.info('join group', code, value.displayName)
+      await navigate({ to: '/group/$groupId', params: { groupId: 'grp_1' } })
+    },
+  })
+
+  return (
+    <>
+      <PageHeader
+        title="Join group"
+        subtitle="No registration needed — just pick a display name."
+      />
+
+      <Card sx={{ maxWidth: 440 }}>
+        <CardContent>
+          <Box className="mb-4 flex items-center gap-3">
+            <Box
+              component="img"
+              alt="Invite QR code"
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=${encodeURIComponent(
+                code,
+              )}`}
+              sx={{ width: 96, height: 96, borderRadius: 1 }}
+            />
+            <div>
+              <Typography variant="body2" color="text.secondary">
+                Invite code
+              </Typography>
+              <Typography variant="h6" fontWeight={700}>
+                {code}
+              </Typography>
+            </div>
+          </Box>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void form.handleSubmit()
+            }}
+          >
+            <Stack spacing={2.5}>
+              <form.Field
+                name="displayName"
+                validators={{
+                  onChange: ({ value }) =>
+                    value.trim().length >= 2
+                      ? undefined
+                      : 'Display name must be at least 2 characters',
+                }}
+              >
+                {(field) => (
+                  <TextField
+                    label="Display name"
+                    fullWidth
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    error={
+                      field.state.meta.isTouched &&
+                      field.state.meta.errors.length > 0
+                    }
+                    helperText={
+                      field.state.meta.isTouched
+                        ? field.state.meta.errors[0]
+                        : 'Must be unique within the group'
+                    }
+                  />
+                )}
+              </form.Field>
+
+              <form.Subscribe selector={(state) => [state.canSubmit]}>
+                {([canSubmit]) => (
+                  <Button type="submit" variant="contained" disabled={!canSubmit}>
+                    Join group
+                  </Button>
+                )}
+              </form.Subscribe>
+            </Stack>
+          </form>
+        </CardContent>
+      </Card>
+    </>
+  )
+}
