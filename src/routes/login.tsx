@@ -32,7 +32,7 @@ function LoginPage() {
         subtitle="Group owners need an account; anonymous members join by QR code."
       />
 
-      <Card sx={{ maxWidth: 440 }}>
+      <Card sx={{ maxWidth: 440, width: '100%' }}>
         <CardContent>
           <form
             onSubmit={(event) => {
@@ -113,6 +113,7 @@ function LoginPage() {
                   <Button
                     type="submit"
                     variant="contained"
+                    size="large"
                     disabled={!canSubmit || isSubmitting}
                   >
                     {isSubmitting ? 'Signing in…' : 'Sign in'}

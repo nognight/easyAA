@@ -77,12 +77,13 @@ function BillsPage() {
             color="primary"
             variant="outlined"
             label={`Total ${formatCurrency(total)}`}
+            sx={{ alignSelf: { xs: 'flex-start', sm: 'center' } }}
           />
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2">
+      <div className="grid gap-3 md:grid-cols-3 md:gap-4">
+        <Card className="order-2 md:order-1 md:col-span-2">
           <CardContent>
             <Typography variant="h6" className="mb-3">
               Expense list
@@ -102,24 +103,37 @@ function BillsPage() {
             <List disablePadding>
               {bills.map((bill) => {
                 const payer = mockMembers.find((m) => m.id === bill.payerId)
+                const remove = () =>
+                  setBills((prev) => prev.filter((b) => b.id !== bill.id))
+
+                // Below `sm` a single row cannot show avatar + title + meta +
+                // amount + delete action without breaking words, so phones get
+                // a stacked row: identity line, then meta, then amount.
                 return (
                   <ListItem
                     key={bill.id}
                     disableGutters
                     divider
+                    alignItems="flex-start"
+                    sx={{
+                      display: 'flex',
+                      flexWrap: { xs: 'wrap', sm: 'nowrap' },
+                      gap: { xs: 1.25, sm: 1.5 },
+                      py: 1.25,
+                    }}
                     secondaryAction={
                       <IconButton
                         edge="end"
-                        aria-label="delete expense"
-                        onClick={() =>
-                          setBills((prev) => prev.filter((b) => b.id !== bill.id))
-                        }
+                        size="small"
+                        aria-label={`Delete expense ${bill.title}`}
+                        onClick={remove}
+                        sx={{ position: 'static', transform: 'none', mt: 0.25 }}
                       >
                         <DeleteOutlineIcon fontSize="small" />
                       </IconButton>
                     }
                   >
-                    <ListItemAvatar>
+                    <ListItemAvatar sx={{ minWidth: 'auto', mt: 0.25 }}>
                       <Avatar
                         sx={{
                           bgcolor: categoryColors[bill.category],
@@ -132,10 +146,19 @@ function BillsPage() {
                       </Avatar>
                     </ListItemAvatar>
                     <ListItemText
+                      className="min-w-0 flex-1"
+                      sx={{ my: 0 }}
                       primary={bill.title}
+                      primaryTypographyProps={{
+                        fontWeight: 600,
+                        noWrap: true,
+                      }}
                       secondary={`${categoryLabels[bill.category]} · paid by ${payer?.name ?? '—'} · ${bill.billDate}`}
                     />
-                    <Typography fontWeight={600} className="mr-6">
+                    <Typography
+                      fontWeight={600}
+                      sx={{ whiteSpace: 'nowrap', ml: { xs: 4.5, sm: 0 } }}
+                    >
                       {formatCurrency(bill.amount)}
                     </Typography>
                   </ListItem>
@@ -145,7 +168,7 @@ function BillsPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="order-1 md:order-2">
           <CardContent>
             <Stack direction="row" spacing={1} alignItems="center" className="mb-3">
               <AddIcon color="primary" fontSize="small" />

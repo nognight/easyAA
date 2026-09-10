@@ -9,6 +9,7 @@ import { BarChart } from '@mui/x-charts/BarChart'
 import { LineChart } from '@mui/x-charts/LineChart'
 import { PieChart } from '@mui/x-charts/PieChart'
 import { PageHeader } from '~/components/PageHeader'
+import { ResponsiveChart } from '~/components/ResponsiveChart'
 import { StatCard } from '~/components/StatCard'
 import { categoryColors, categoryLabels, mockBills, mockMembers } from '~/data/mock'
 import { computeBalances, formatCurrency } from '~/lib/settlement'
@@ -65,7 +66,7 @@ function StatsPage() {
         subtitle="Overview, category breakdown, daily trend and member contribution."
       />
 
-      <Grid container spacing={2} className="mb-4">
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} className="mb-4">
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard label="Total expenses" value={formatCurrency(data.total)} />
         </Grid>
@@ -87,18 +88,23 @@ function StatsPage() {
               <Typography variant="h6" className="mb-2">
                 Category breakdown
               </Typography>
-              <PieChart
-                height={260}
-                series={[
-                  {
-                    data: data.pie,
-                    innerRadius: 50,
-                    paddingAngle: 2,
-                    cornerRadius: 4,
-                    valueFormatter: (item) => formatCurrency(item.value),
-                  },
-                ]}
-              />
+              <ResponsiveChart minWidth={240} height={260}>
+                {(width) => (
+                  <PieChart
+                    width={width}
+                    height={260}
+                    series={[
+                      {
+                        data: data.pie,
+                        innerRadius: 50,
+                        paddingAngle: 2,
+                        cornerRadius: 4,
+                        valueFormatter: (item) => formatCurrency(item.value),
+                      },
+                    ]}
+                  />
+                )}
+              </ResponsiveChart>
             </CardContent>
           </Card>
         </Grid>
@@ -109,19 +115,24 @@ function StatsPage() {
               <Typography variant="h6" className="mb-2">
                 Daily expense trend
               </Typography>
-              <LineChart
-                height={260}
-                xAxis={[{ scaleType: 'point', data: data.trendDates }]}
-                series={[
-                  {
-                    data: data.trendValues,
-                    label: 'Spend per day',
-                    area: true,
-                    color: '#4f7cff',
-                    valueFormatter: (value) => formatCurrency(value ?? 0),
-                  },
-                ]}
-              />
+              <ResponsiveChart minWidth={320} height={260}>
+                {(width) => (
+                  <LineChart
+                    width={width}
+                    height={260}
+                    xAxis={[{ scaleType: 'point', data: data.trendDates }]}
+                    series={[
+                      {
+                        data: data.trendValues,
+                        label: 'Spend per day',
+                        area: true,
+                        color: '#4f7cff',
+                        valueFormatter: (value) => formatCurrency(value ?? 0),
+                      },
+                    ]}
+                  />
+                )}
+              </ResponsiveChart>
             </CardContent>
           </Card>
         </Grid>
@@ -133,26 +144,33 @@ function StatsPage() {
                 direction="row"
                 justifyContent="space-between"
                 alignItems="center"
+                spacing={1}
+                className="mb-2 flex-wrap"
               >
-                <Typography variant="h6" className="mb-2">
+                <Typography variant="h6">
                   Member contribution
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   Amount paid per member
                 </Typography>
               </Stack>
-              <BarChart
-                height={280}
-                xAxis={[{ scaleType: 'band', data: data.memberNames }]}
-                series={[
-                  {
-                    data: data.memberPaid,
-                    label: 'Paid',
-                    color: '#12b981',
-                    valueFormatter: (value) => formatCurrency(value ?? 0),
-                  },
-                ]}
-              />
+              <ResponsiveChart minWidth={320} height={280}>
+                {(width) => (
+                  <BarChart
+                    width={width}
+                    height={280}
+                    xAxis={[{ scaleType: 'band', data: data.memberNames }]}
+                    series={[
+                      {
+                        data: data.memberPaid,
+                        label: 'Paid',
+                        color: '#12b981',
+                        valueFormatter: (value) => formatCurrency(value ?? 0),
+                      },
+                    ]}
+                  />
+                )}
+              </ResponsiveChart>
             </CardContent>
           </Card>
         </Grid>

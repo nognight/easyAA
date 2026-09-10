@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Stack from '@mui/material/Stack'
@@ -13,15 +14,30 @@ interface StatCardProps {
 
 export function StatCard({ label, value, hint, icon }: StatCardProps) {
   return (
-    <Card>
-      <CardContent>
-        <Stack direction="row" alignItems="center" justifyContent="space-between">
-          <Typography variant="caption" color="text.secondary" fontWeight={600}>
+    <Card className="h-full">
+      <CardContent className="flex h-full flex-col">
+        <Stack
+          direction="row"
+          alignItems="flex-start"
+          justifyContent="space-between"
+          spacing={1}
+        >
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            fontWeight={600}
+            sx={{ minWidth: 0 }}
+          >
             {label.toUpperCase()}
           </Typography>
-          {icon}
+          {icon ? <Box sx={{ flexShrink: 0 }}>{icon}</Box> : null}
         </Stack>
-        <Typography variant="h2" className="mt-2" sx={{ fontSize: '1.6rem' }}>
+        {/* Long currency values shrink instead of overflowing on 320px screens. */}
+        <Typography
+          variant="h2"
+          className="mt-2"
+          sx={{ fontSize: 'clamp(1.25rem, 1rem + 1.6vw, 1.6rem)' }}
+        >
           {value}
         </Typography>
         {hint ? (

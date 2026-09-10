@@ -32,25 +32,29 @@ function JoinGroupPage() {
         subtitle="No registration needed — just pick a display name."
       />
 
-      <Card sx={{ maxWidth: 440 }}>
+      <Card sx={{ maxWidth: 440, width: '100%' }}>
         <CardContent>
-          <Box className="mb-4 flex items-center gap-3">
+          <Box className="mb-4 flex flex-wrap items-center gap-3">
             <Box
               component="img"
               alt="Invite QR code"
               src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=${encodeURIComponent(
                 code,
               )}`}
-              sx={{ width: 96, height: 96, borderRadius: 1 }}
+              sx={{
+                width: { xs: 80, sm: 96 },
+                height: { xs: 80, sm: 96 },
+                borderRadius: 1,
+              }}
             />
-            <div>
+            <Box className="min-w-0">
               <Typography variant="body2" color="text.secondary">
                 Invite code
               </Typography>
-              <Typography variant="h6" fontWeight={700}>
+              <Typography variant="h6" fontWeight={700} sx={{ wordBreak: 'break-all' }}>
                 {code}
               </Typography>
-            </div>
+            </Box>
           </Box>
 
           <form
@@ -92,7 +96,12 @@ function JoinGroupPage() {
 
               <form.Subscribe selector={(state) => [state.canSubmit]}>
                 {([canSubmit]) => (
-                  <Button type="submit" variant="contained" disabled={!canSubmit}>
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    size="large"
+                    disabled={!canSubmit}
+                  >
                     Join group
                   </Button>
                 )}

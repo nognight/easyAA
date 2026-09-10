@@ -33,7 +33,7 @@ function CreateGroupPage() {
         subtitle="A unique invite code and QR code are generated automatically."
       />
 
-      <Card sx={{ maxWidth: 520 }}>
+      <Card sx={{ maxWidth: 520, width: '100%' }}>
         <CardContent>
           <form
             onSubmit={(event) => {
@@ -93,7 +93,12 @@ function CreateGroupPage() {
 
               <form.Subscribe selector={(state) => [state.canSubmit]}>
                 {([canSubmit]) => (
-                  <Button type="submit" variant="contained" disabled={!canSubmit}>
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    size="large"
+                    disabled={!canSubmit}
+                  >
                     Create group
                   </Button>
                 )}
