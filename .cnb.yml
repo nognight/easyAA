@@ -1,0 +1,45 @@
+# EasyAA CI — install, lint, build and the Playwright UI suite.
+#
+# The image is the official Playwright one: Chromium and every system library it
+# needs are pre-installed, so CI never runs `apt-get` or downloads a browser.
+# Its tag must match the `@playwright/test` version in `package.json` — bump
+# both together.
+.pw-env: &pw-env
+  docker:
+    image: mcr.microsoft.com/playwright:v1.55.0-noble
+
+.install: &install
+  name: install
+  script: npm ci
+
+.lint: &lint
+  name: lint
+  script: npm run lint
+
+.build: &build
+  name: build
+  script: npm run build
+
+.e2e: &e2e
+  name: e2e
+  script: npm run test:e2e
+
+main:
+  push:
+    - name: ci
+      <<: *pw-env
+      stages:
+        - *install
+        - *lint
+        - *build
+        - *e2e
+
+"**":
+  pull_request:
+    - name: ci
+      <<: *pw-env
+      stages:
+        - *install
+        - *lint
+        - *build
+        - *e2e

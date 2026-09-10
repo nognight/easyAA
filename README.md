@@ -85,6 +85,10 @@ npm run dev     # start the dev server on http://localhost:5173
 | `npm run build` | Type-check (`tsc -b`) then produce a production bundle in `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
+| `npm run test:e2e` | Run the Playwright UI test suite (boots the dev server) |
+| `npm run test:e2e:ui` | Same suite in Playwright's interactive UI mode |
+| `npm run test:e2e:report` | Open the HTML report of the last run |
+| `npm run test:e2e:install` | Install the Chromium browser and its system deps |
 | `npm run convex:dev` | Start the Convex dev deployment and regenerate types |
 | `npm run convex:deploy` | Deploy Convex functions to production |
 
@@ -146,6 +150,85 @@ Both are covered by the demo dataset in `src/data/mock.ts`:
   (`net = paid - total / memberCount`).
 - `computeSettlement(balances)` — greedily matches the largest debtor with the
   largest creditor, producing the fewest possible transfers in `O(n log n)`.
+
+## UI Tests (Playwright)
+
+The end-to-end suite lives in `e2e/` and drives the real app in Chromium. It
+covers the flows the product is built around — login, demo data on the
+dashboard and charts, QR-code invitation, joining a group, adding/removing
+expenses, settlement, members, the archived read-only view and the light/dark
+theme — and it also checks the responsive layout at phone width.
+
+### Running
+
+```bash
+npm run test:e2e:install   # once: download Chromium (+ system deps)
+npm run test:e2e           # headless, both projects
+npm run test:e2e -- --project=mobile-chromium   # phones only
+npm run test:e2e -- e2e/bills.spec.ts           # a single file
+npm run test:e2e:ui        # watch mode with a locator picker
+```
+
+`playwright.config.ts` starts the Vite dev server itself (port `5173`, override
+with `E2E_PORT`); `E2E_BASE_URL` points the suite at an already running instance
+instead. Tests are independent and safe to run in parallel.
+
+### Layout
+
+```
+e2e/
+├── fixtures.ts   # test/expect, with all non-localhost traffic stubbed out
+├── helpers.ts    # demo dataset, route table, navigation and form helpers
+├── home.spec.ts
+├── login.spec.ts
+├── create-group.spec.ts
+├── join.spec.ts
+├── dashboard.spec.ts
+├── bills.spec.ts
+├── stats.spec.ts
+├── settlement.spec.ts
+├── members.spec.ts
+├── archive.spec.ts
+├── navigation.spec.ts
+├── theme.spec.ts
+└── mobile/
+    └── responsive.spec.ts
+```
+
+Two projects keep the breakpoints honest: `desktop-chromium` (1280×900) runs
+`e2e/*.spec.ts`, `mobile-chromium` (Pixel 7) runs `e2e/mobile/**`. The mobile
+spec asserts every screen fits a 320px viewport without horizontal scrolling and
+that the phone-only UI (navigation drawer, settlement dialog, stacked archived
+cards) actually appears.
+
+### Conventions
+
+- **Locators follow the user**: roles, labels and visible text
+  (`getByRole`, `getByLabel`) instead of CSS classes, so refactors do not break
+  the suite. MUI class names are only used where no accessible name exists.
+- **No third-party network**: the shared fixture fulfils `api.qrserver.com`
+  requests with a stubbed PNG and aborts everything else that is not localhost,
+  so the suite is deterministic and works offline.
+- **Selectors live in `helpers.ts`**: the expected demo values (`$1,820.00`,
+  the balance of each member, the three settlement transfers) are declared once
+  and reused, mirroring `src/data/mock.ts`.
+- **Assert both directions**: validation helpers are checked when they pass and
+  when they fail, so a missing error message is caught as well as a
+  prematurely displayed one.
+
+### Continuous integration
+
+`.cnb.yml` runs `install → lint → build → e2e` on `main` pushes and on pull
+requests. The job uses the official Playwright image, whose version tag matches
+`@playwright/test` in `package.json` (bump both together), so Chromium and its
+system libraries come with the runner and no `apt-get` runs in CI. The suite is
+what makes the check meaningful: a broken layout, a lost validation message or a
+wrong settlement figure fails the pipeline.
+
+The suite runs against the mock-data shell. Once the routes read from Convex,
+the specs stay valid as long as the rendered output keeps matching
+`src/data/mock.ts`; fixtures that need real state should seed it through the
+backend rather than the UI.
 
 ## Deployment
 
