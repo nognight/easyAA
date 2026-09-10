@@ -1,0 +1,73 @@
+import { defineSchema, defineTable } from 'convex/server'
+import { v } from 'convex/values'
+import {
+  billCategory,
+  groupStatus,
+  memberStatus,
+} from './lib/validators'
+
+export default defineSchema({
+  groups: defineTable({
+    name: v.string(),
+    ownerId: v.string(),
+    inviteCode: v.string(),
+    qrCodeUrl: v.optional(v.string()),
+    status: groupStatus,
+    createdAt: v.number(),
+    closedAt: v.optional(v.number()),
+  })
+    .index('by_invite_code', ['inviteCode'])
+    .index('by_owner', ['ownerId']),
+
+  members: defineTable({
+    groupId: v.id('groups'),
+    name: v.string(),
+    status: memberStatus,
+    joinedAt: v.number(),
+    leftAt: v.optional(v.number()),
+  })
+    .index('by_group', ['groupId'])
+    .index('by_group_and_status', ['groupId', 'status'])
+    .index('by_group_and_name', ['groupId', 'name']),
+
+  bills: defineTable({
+    groupId: v.id('groups'),
+    title: v.string(),
+    amount: v.number(),
+    category: billCategory,
+    payerId: v.id('members'),
+    billDate: v.string(),
+    note: v.optional(v.string()),
+    creatorId: v.id('members'),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_group', ['groupId'])
+    .index('by_group_and_date', ['groupId', 'billDate'])
+    .index('by_group_and_payer', ['groupId', 'payerId'])
+    .index('by_creator', ['creatorId']),
+
+  settlements: defineTable({
+    groupId: v.id('groups'),
+    fromMemberId: v.id('members'),
+    toMemberId: v.id('members'),
+    amount: v.number(),
+    status: v.optional(v.union(v.literal('PENDING'), v.literal('SETTLED'))),
+    createdAt: v.number(),
+  })
+    .index('by_group', ['groupId'])
+    .index('by_group_and_status', ['groupId', 'status']),
+
+  auditLogs: defineTable({
+    groupId: v.id('groups'),
+    actorId: v.optional(v.string()),
+    actorType: v.union(v.literal('OWNER'), v.literal('MEMBER'), v.literal('SYSTEM')),
+    action: v.string(),
+    targetTable: v.optional(v.string()),
+    targetId: v.optional(v.string()),
+    payload: v.optional(v.any()),
+    createdAt: v.number(),
+  })
+    .index('by_group', ['groupId'])
+    .index('by_group_and_created_at', ['groupId', 'createdAt']),
+})
