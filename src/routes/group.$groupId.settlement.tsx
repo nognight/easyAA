@@ -128,7 +128,7 @@ function SettlementPage() {
                       direction="row"
                       spacing={{ xs: 1, sm: 1.5 }}
                       alignItems="center"
-                      className="flex-wrap rounded-lg border border-[#e6e8f0] px-3 py-2"
+                      className="flex-wrap rounded-lg border border-[color:var(--mui-palette-divider)] px-3 py-2"
                     >
                       <Typography fontWeight={600}>
                         {names.get(transfer.fromMemberId)}

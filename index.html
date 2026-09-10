@@ -8,7 +8,39 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#4f7cff" />
+    <!-- Browser chrome colour follows the active colour scheme. -->
+    <meta
+      name="theme-color"
+      content="#f6f7fb"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0b0f16"
+      media="(prefers-color-scheme: dark)"
+    />
+    <!--
+      Resolve the colour scheme before the bundle loads so the first paint
+      already matches the OS / browser setting (or the user's saved override in
+      localStorage `mui-mode`) — no flash of the wrong theme.
+    -->
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('mui-mode') || 'system'
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.setAttribute(
+            'data-mui-color-scheme',
+            dark ? 'dark' : 'light',
+          )
+        } catch (error) {
+          /* private mode / disabled storage — fall back to the light scheme */
+        }
+      })()
+    </script>
     <meta
       name="description"
       content="EasyAA — group expense sharing with automatic AA split and optimized settlement."
