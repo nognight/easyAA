@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "generate:routes": "node scripts/generate-routes.mjs",
+    "build": "npm run generate:routes && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "convex:dev": "convex dev",
@@ -32,6 +33,7 @@
   "devDependencies": {
     "@playwright/test": "^1.55.0",
     "@tailwindcss/vite": "^4.1.14",
+    "@tanstack/router-generator": "^1.167.35",
     "@tanstack/router-plugin": "^1.133.0",
     "@types/node": "^24.13.4",
     "@types/react": "^19.2.18",
