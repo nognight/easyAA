@@ -1,0 +1,214 @@
+import { v } from 'convex/values'
+import { mutation, query } from './_generated/server'
+import { recordAudit } from './lib/audit'
+import {
+  assertActive,
+  assertNotArchived,
+  resolveGroupAccess,
+} from './lib/access'
+import {
+  assertAmount,
+  assertBillDate,
+  assertGroupMember,
+  assertTitle,
+} from './lib/bills'
+import { actor, billCategory } from './lib/validators'
+
+export const create = mutation({
+  args: {
+    groupId: v.id('groups'),
+    title: v.string(),
+    amount: v.number(),
+    category: billCategory,
+    payerId: v.id('members'),
+    billDate: v.string(),
+    note: v.optional(v.string()),
+    actor,
+  },
+  handler: async (ctx, args) => {
+    const access = await resolveGroupAccess(ctx, args.groupId, args.actor)
+    assertNotArchived(access)
+    assertActive(access, 'add expenses')
+
+    const title = assertTitle(args.title)
+    assertAmount(args.amount)
+    const billDate = assertBillDate(args.billDate)
+    await assertGroupMember(ctx, args.groupId, args.payerId)
+
+    // Owners may record expenses on behalf of a member; anonymous members can
+    // only ever be credited as the creator of their own rows.
+    const creatorId = access.member?._id ?? args.payerId
+    const now = Date.now()
+
+    const billId = await ctx.db.insert('bills', {
+      groupId: args.groupId,
+      title,
+      amount: args.amount,
+      category: args.category,
+      payerId: args.payerId,
+      billDate,
+      note: args.note?.trim() || undefined,
+      creatorId,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    await recordAudit(ctx, {
+      groupId: args.groupId,
+      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorType: access.isOwner ? 'OWNER' : 'MEMBER',
+      action: 'bill.create',
+      targetTable: 'bills',
+      targetId: billId,
+      payload: { title, amount: args.amount, payerId: args.payerId },
+    })
+
+    return billId
+  },
+})
+
+export const update = mutation({
+  args: {
+    billId: v.id('bills'),
+    title: v.optional(v.string()),
+    amount: v.optional(v.number()),
+    category: v.optional(billCategory),
+    payerId: v.optional(v.id('members')),
+    billDate: v.optional(v.string()),
+    note: v.optional(v.string()),
+    actor,
+  },
+  handler: async (ctx, args) => {
+    const bill = await ctx.db.get(args.billId)
+    if (bill === null) throw new Error('Bill not found')
+
+    const access = await resolveGroupAccess(ctx, bill.groupId, args.actor)
+    assertNotArchived(access)
+    assertActive(access, 'edit expenses')
+    if (!access.isOwner && bill.creatorId !== access.member?._id) {
+      throw new Error('You can only edit your own expenses')
+    }
+
+    const patch: {
+      title?: string
+      amount?: number
+      category?: typeof bill.category
+      payerId?: typeof bill.payerId
+      billDate?: string
+      note?: string
+    } = {}
+    if (args.title !== undefined) patch.title = assertTitle(args.title)
+    if (args.amount !== undefined) {
+      assertAmount(args.amount)
+      patch.amount = args.amount
+    }
+    if (args.category !== undefined) patch.category = args.category
+    if (args.billDate !== undefined) patch.billDate = assertBillDate(args.billDate)
+    if (args.payerId !== undefined) {
+      await assertGroupMember(ctx, bill.groupId, args.payerId)
+      patch.payerId = args.payerId
+    }
+    if (args.note !== undefined) patch.note = args.note.trim() || undefined
+
+    if (Object.keys(patch).length === 0) return
+
+    await ctx.db.patch(args.billId, { ...patch, updatedAt: Date.now() })
+    await recordAudit(ctx, {
+      groupId: bill.groupId,
+      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorType: access.isOwner ? 'OWNER' : 'MEMBER',
+      action: 'bill.update',
+      targetTable: 'bills',
+      targetId: args.billId,
+      payload: patch,
+    })
+  },
+})
+
+export const remove = mutation({
+  args: { billId: v.id('bills'), actor },
+  handler: async (ctx, args) => {
+    const bill = await ctx.db.get(args.billId)
+    if (bill === null) throw new Error('Bill not found')
+
+    const access = await resolveGroupAccess(ctx, bill.groupId, args.actor)
+    assertNotArchived(access)
+    assertActive(access, 'delete expenses')
+    if (!access.isOwner && bill.creatorId !== access.member?._id) {
+      throw new Error('You can only delete your own expenses')
+    }
+
+    await ctx.db.delete(args.billId)
+    await recordAudit(ctx, {
+      groupId: bill.groupId,
+      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorType: access.isOwner ? 'OWNER' : 'MEMBER',
+      action: 'bill.delete',
+      targetTable: 'bills',
+      targetId: args.billId,
+      payload: { title: bill.title, amount: bill.amount },
+    })
+  },
+})
+
+export const get = query({
+  args: { billId: v.id('bills') },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.billId)
+  },
+})
+
+export const list = query({
+  args: {
+    groupId: v.id('groups'),
+    category: v.optional(billCategory),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const bills = await ctx.db
+      .query('bills')
+      .withIndex('by_group_and_date', (q) => q.eq('groupId', args.groupId))
+      .collect()
+
+    return bills
+      .filter((bill) => args.category === undefined || bill.category === args.category)
+      .filter((bill) => args.from === undefined || bill.billDate >= args.from)
+      .filter((bill) => args.to === undefined || bill.billDate <= args.to)
+      .sort((a, b) => a.billDate.localeCompare(b.billDate) || a.createdAt - b.createdAt)
+  },
+})
+
+/** Aggregates powering the analytics dashboard. */
+export const summary = query({
+  args: {
+    groupId: v.id('groups'),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const bills = (await ctx.db
+      .query('bills')
+      .withIndex('by_group_and_date', (q) => q.eq('groupId', args.groupId))
+      .collect())
+      .filter((bill) => args.from === undefined || bill.billDate >= args.from)
+      .filter((bill) => args.to === undefined || bill.billDate <= args.to)
+
+    const total = bills.reduce((sum, bill) => sum + bill.amount, 0)
+    const byCategory: Record<string, number> = {}
+    const byDate: Record<string, number> = {}
+
+    for (const bill of bills) {
+      byCategory[bill.category] = (byCategory[bill.category] ?? 0) + bill.amount
+      byDate[bill.billDate] = (byDate[bill.billDate] ?? 0) + bill.amount
+    }
+
+    return {
+      total: Math.round(total * 100) / 100,
+      billCount: bills.length,
+      spendingDays: Object.keys(byDate).length,
+      byCategory,
+      byDate,
+    }
+  },
+})
