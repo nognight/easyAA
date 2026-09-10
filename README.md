@@ -16,6 +16,7 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 - **Automatic AA (equal split) calculation**
 - **Optimized settlement recommendations** — fewer, simpler transfers
 - **Group archival** — closed groups become read-only for long-term record keeping
+- **Light & dark theme** — follows the browser/OS `prefers-color-scheme` setting, with an in-app override
 
 ## Tech Stack
 
@@ -34,10 +35,28 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 ### How Tailwind and MUI coexist
 
 MUI owns the component library and the design tokens; Tailwind handles layout
-and spacing. MUI is configured with `cssVariables: true`, so its palette is
-exposed as CSS custom properties and Tailwind utilities can reference them
+and spacing. MUI is configured with `cssVariables`, so its palettes are exposed
+as CSS custom properties and Tailwind utilities can reference them
 (`bg-[var(--mui-palette-background-default)]`). Tailwind's preflight is not
 injected, so it never fights MUI's baseline styles.
+
+### Theming
+
+`src/theme/index.ts` declares both palettes under `colorSchemes.light` /
+`colorSchemes.dark` and scopes the generated custom properties to a
+`data-mui-color-scheme` attribute on `<html>`:
+
+- the default mode is `system`, so the browser / OS `prefers-color-scheme`
+  setting selects the scheme, and live changes are picked up without a reload;
+- the toolbar toggle in `src/components/ThemeModeToggle.tsx` cycles
+  system → light → dark; the override is persisted by MUI in `localStorage`
+  (`mui-mode`);
+- a small inline script in `index.html` resolves the attribute before the
+  bundle loads, so the first paint never flashes the wrong theme;
+- colours inside components use MUI tokens (`divider`, `background.paper`,
+  `text.secondary`, …) rather than hard-coded hex values, so they follow the
+  active scheme — `theme.vars.palette.*` is used where a value is needed at
+  build time.
 
 Navigation is shared through two tiny adapters in `src/components/RouterButton.tsx`
 (`LinkButton`, `LinkTab`): MUI's polymorphic `component` prop clashes with

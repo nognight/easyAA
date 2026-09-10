@@ -24,8 +24,10 @@ body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  /* Fills the notch area behind the sticky app bar / bottom safe area. */
-  background-color: #f6f7fb;
+  /* Fills the notch area behind the sticky app bar / bottom safe area.
+     Uses the MUI token so it follows the light / dark colour scheme. */
+  background-color: var(--mui-palette-background-default, #f6f7fb);
+  color: var(--mui-palette-text-primary, rgba(0, 0, 0, 0.87));
 }
 
 /* Never let long titles, invite codes or emails push the layout sideways. */

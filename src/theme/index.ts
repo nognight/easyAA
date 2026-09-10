@@ -7,22 +7,54 @@ import { createTheme } from '@mui/material/styles'
  * component library (inputs, buttons, feedback). Both share the custom
  * properties declared in `src/index.css` so the two systems stay consistent.
  *
+ * Theming notes:
+ * - `colorSchemes` declares the light and dark palettes. MUI exposes them as
+ *   CSS custom properties (`--mui-palette-*`) scoped to the
+ *   `data-mui-color-scheme` attribute, so Tailwind utilities referencing those
+ *   variables follow the active scheme as well.
+ * - the default mode is `system`: the browser / OS `prefers-color-scheme`
+ *   setting decides which scheme is applied, and a manual override from
+ *   `ThemeModeToggle` is persisted by MUI in `localStorage` (`mui-mode`).
+ * - `data-mui-color-scheme` is set by a tiny inline script in `index.html`
+ *   before the bundle loads, which avoids a flash of the wrong scheme.
+ *
  * Responsive notes:
  * - breakpoints mirror Tailwind's defaults (`md` = 768px) plus an `xs` step for
  *   320px-wide phones, so `sx={{ display: { xs: 'none', md: 'flex' } }}` and
  *   `hidden md:flex` always agree.
  * - charts, tables and long text get explicit overflow/scroll defaults below.
  */
+
+/** Attribute MUI toggles to switch the active colour scheme. */
+export const COLOR_SCHEME_ATTRIBUTE = 'data-mui-color-scheme'
+
 export const theme = createTheme({
-  cssVariables: true,
+  cssVariables: { colorSchemeSelector: `[${COLOR_SCHEME_ATTRIBUTE}="%s"]` },
+  colorSchemes: {
+    light: {
+      palette: {
+        mode: 'light',
+        primary: { main: '#4f7cff', dark: '#2f4fb4', light: '#d9e5ff' },
+        secondary: { main: '#12b981' },
+        background: { default: '#f6f7fb', paper: '#ffffff' },
+        divider: '#e6e8f0',
+      },
+    },
+    dark: {
+      palette: {
+        mode: 'dark',
+        // Brand colours lifted for contrast on dark surfaces; `light` / `dark`
+        // stay contrasted pairs because they are used as chip-like avatar
+        // foreground / background combinations.
+        primary: { main: '#8ea8ff', light: '#243056', dark: '#c3d1ff' },
+        secondary: { main: '#34d399' },
+        background: { default: '#0b0f16', paper: '#151c27' },
+        divider: 'rgba(148, 163, 184, 0.24)',
+      },
+    },
+  },
   breakpoints: {
     values: { xs: 0, sm: 640, md: 768, lg: 1024, xl: 1280 },
-  },
-  palette: {
-    mode: 'light',
-    primary: { main: '#4f7cff', dark: '#2f4fb4', light: '#d9e5ff' },
-    secondary: { main: '#12b981' },
-    background: { default: '#f6f7fb', paper: '#ffffff' },
   },
   shape: { borderRadius: 10 },
   typography: {
@@ -43,7 +75,12 @@ export const theme = createTheme({
     MuiCard: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
-        root: { border: '1px solid #e6e8f0', borderRadius: 14, overflow: 'hidden' },
+        // `vars` keeps the hairline border in sync with the active colour scheme.
+        root: ({ theme: t }) => ({
+          border: `1px solid ${t.vars.palette.divider}`,
+          borderRadius: 14,
+          overflow: 'hidden',
+        }),
       },
     },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 14 } } },

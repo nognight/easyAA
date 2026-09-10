@@ -20,6 +20,7 @@ import Typography from '@mui/material/Typography'
 import BalanceIcon from '@mui/icons-material/Balance'
 import CloseIcon from '@mui/icons-material/Close'
 import MenuIcon from '@mui/icons-material/Menu'
+import { ThemeModeToggle } from '~/components/ThemeModeToggle'
 import { useIsDesktop } from '~/hooks/useMediaQuery'
 
 interface NavItem {
@@ -62,7 +63,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         color="inherit"
         elevation={0}
         sx={{
-          borderBottom: '1px solid #e6e8f0',
+          borderBottom: '1px solid',
+          borderBottomColor: 'divider',
           bgcolor: 'background.paper',
           paddingTop: 'env(safe-area-inset-top)',
         }}
@@ -118,6 +120,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
 
           <Box className="flex-1" />
+
+          <ThemeModeToggle />
 
           <Tooltip title="Iceland Trip 2026 · ACTIVE">
             <Chip
@@ -188,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Box
         component="footer"
-        className="border-t border-[#e6e8f0] py-4"
+        className="border-t border-[color:var(--mui-palette-divider)] py-4"
         sx={{
           bgcolor: 'background.paper',
           paddingBottom: 'max(16px, env(safe-area-inset-bottom))',

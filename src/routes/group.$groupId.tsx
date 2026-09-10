@@ -38,7 +38,7 @@ function GroupLayout() {
       <Paper
         variant="outlined"
         className="mb-4 p-3 sm:mb-5 sm:p-4"
-        sx={{ borderColor: '#e6e8f0' }}
+        sx={{ borderColor: 'divider' }}
       >
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
@@ -97,7 +97,8 @@ function GroupLayout() {
         // from `sm` upwards.
         sx={{
           mb: { xs: 3, sm: 5 },
-          borderBottom: '1px solid #e6e8f0',
+          borderBottom: '1px solid',
+          borderBottomColor: 'divider',
           minHeight: 44,
           mx: { xs: -2, sm: 0 },
           px: { xs: 1, sm: 0 },

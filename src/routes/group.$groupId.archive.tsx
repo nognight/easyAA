@@ -42,7 +42,7 @@ function ArchivePage() {
             {mockBills.map((bill) => (
               <Box
                 key={bill.id}
-                className="rounded-lg border border-[#e6e8f0] px-3 py-2"
+                className="rounded-lg border border-[color:var(--mui-palette-divider)] px-3 py-2"
               >
                 <Stack direction="row" spacing={1} alignItems="baseline">
                   <Typography fontWeight={600} className="min-w-0 flex-1">
