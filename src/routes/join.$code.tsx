@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { useForm } from '@tanstack/react-form'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
+import { useTranslation } from '~/i18n/useTranslation'
 
 export const Route = createFileRoute('/join/$code')({
   component: JoinGroupPage,
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/join/$code')({
 function JoinGroupPage() {
   const { code } = Route.useParams()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const form = useForm({
     defaultValues: { displayName: '' },
@@ -27,17 +29,14 @@ function JoinGroupPage() {
 
   return (
     <>
-      <PageHeader
-        title="Join group"
-        subtitle="No registration needed — just pick a display name."
-      />
+      <PageHeader title={t('join.title')} subtitle={t('join.subtitle')} />
 
       <Card sx={{ maxWidth: 440, width: '100%' }}>
         <CardContent>
           <Box className="mb-4 flex flex-wrap items-center gap-3">
             <Box
               component="img"
-              alt="Invite QR code"
+              alt={t('join.qrAlt')}
               src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=${encodeURIComponent(
                 code,
               )}`}
@@ -49,7 +48,7 @@ function JoinGroupPage() {
             />
             <Box className="min-w-0">
               <Typography variant="body2" color="text.secondary">
-                Invite code
+                {t('join.inviteCode')}
               </Typography>
               <Typography
                 variant="h6"
@@ -75,12 +74,12 @@ function JoinGroupPage() {
                   onChange: ({ value }) =>
                     value.trim().length >= 2
                       ? undefined
-                      : 'Display name must be at least 2 characters',
+                      : t('join.displayNameError'),
                 }}
               >
                 {(field) => (
                   <TextField
-                    label="Display name"
+                    label={t('join.displayName')}
                     fullWidth
                     value={field.state.value}
                     onBlur={field.handleBlur}
@@ -92,7 +91,7 @@ function JoinGroupPage() {
                     helperText={
                       field.state.meta.isTouched
                         ? field.state.meta.errors[0]
-                        : 'Must be unique within the group'
+                        : t('join.displayNameHint')
                     }
                   />
                 )}
@@ -106,7 +105,7 @@ function JoinGroupPage() {
                     size="large"
                     disabled={!canSubmit}
                   >
-                    Join group
+                    {t('join.submit')}
                   </Button>
                 )}
               </form.Subscribe>

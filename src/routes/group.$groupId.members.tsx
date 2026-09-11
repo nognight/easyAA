@@ -15,12 +15,15 @@ import { useForm } from '@tanstack/react-form'
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { mockMembers } from '~/data/mock'
+import { useTranslation } from '~/i18n/useTranslation'
 
 export const Route = createFileRoute('/group/$groupId/members')({
   component: MembersPage,
 })
 
 function MembersPage() {
+  const { t } = useTranslation()
+
   const form = useForm({
     defaultValues: { name: '' },
     onSubmit: ({ value }) => {
@@ -32,16 +35,13 @@ function MembersPage() {
 
   return (
     <>
-      <PageHeader
-        title="Members"
-        subtitle="Leaving a group is a soft delete — historical records are preserved."
-      />
+      <PageHeader title={t('members.title')} subtitle={t('members.subtitle')} />
 
       <div className="grid gap-3 md:grid-cols-2 md:gap-4">
         <Card>
           <CardContent>
             <Typography variant="h6" className="mb-3">
-              Member list
+              {t('members.listTitle')}
             </Typography>
             <List disablePadding>
               {mockMembers.map((member) => (
@@ -51,10 +51,12 @@ function MembersPage() {
                   </ListItemAvatar>
                   <ListItemText
                     primary={member.name}
-                    secondary={`Joined ${member.joinedAt.slice(0, 10)}`}
+                    secondary={t('members.joined', {
+                      date: member.joinedAt.slice(0, 10),
+                    })}
                   />
                   <Chip
-                    label={member.status}
+                    label={t(`common.status.${member.status}`)}
                     size="small"
                     color={member.status === 'ACTIVE' ? 'success' : 'default'}
                     variant="outlined"
@@ -74,7 +76,7 @@ function MembersPage() {
               className="mb-3"
             >
               <PersonAddAltIcon color="primary" fontSize="small" />
-              <Typography variant="h6">Add member</Typography>
+              <Typography variant="h6">{t('members.addTitle')}</Typography>
             </Stack>
 
             <form
@@ -91,12 +93,12 @@ function MembersPage() {
                     onChange: ({ value }) =>
                       value.trim().length >= 2
                         ? undefined
-                        : 'Name must be at least 2 characters',
+                        : t('members.displayNameError'),
                   }}
                 >
                   {(field) => (
                     <TextField
-                      label="Display name"
+                      label={t('members.displayName')}
                       fullWidth
                       size="small"
                       value={field.state.value}
@@ -109,7 +111,7 @@ function MembersPage() {
                       helperText={
                         field.state.meta.isTouched
                           ? field.state.meta.errors[0]
-                          : 'Unique within the group'
+                          : t('members.displayNameHint')
                       }
                     />
                   )}
@@ -123,7 +125,7 @@ function MembersPage() {
                       size="large"
                       disabled={!canSubmit}
                     >
-                      Add member
+                      {t('members.submit')}
                     </Button>
                   )}
                 </form.Subscribe>

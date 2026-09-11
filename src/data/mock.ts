@@ -116,12 +116,23 @@ export const mockBills: Bill[] = [
   },
 ]
 
-export const categoryLabels: Record<Bill['category'], string> = {
-  TRANSPORTATION: 'Transportation',
-  ACCOMMODATION: 'Accommodation',
-  FOOD: 'Food & Drinks',
-  TICKETS: 'Tickets',
-  MISC: 'Miscellaneous',
+/** Every bill category, in display order. */
+export const BILL_CATEGORIES = [
+  'TRANSPORTATION',
+  'ACCOMMODATION',
+  'FOOD',
+  'TICKETS',
+  'MISC',
+] as const satisfies readonly Bill['category'][]
+
+/**
+ * Translation key for a category label, e.g. `categories.FOOD`.
+ *
+ * The copy lives in `src/i18n/locales/*`; `categoryLabel()` in
+ * `src/lib/categoryLabel.ts` resolves it with the caller's `t`.
+ */
+export function categoryKey(category: Bill['category']) {
+  return `categories.${category}` as const
 }
 
 export const categoryColors: Record<Bill['category'], string> = {

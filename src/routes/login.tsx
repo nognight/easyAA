@@ -11,6 +11,7 @@ import { useForm } from '@tanstack/react-form'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
+import { useTranslation } from '~/i18n/useTranslation'
 import { convexAuthEnabled, useAuth } from '~/lib/auth'
 
 export const Route = createFileRoute('/login')({
@@ -22,6 +23,7 @@ const DEMO_GROUP_ID = 'grp_1'
 
 function LoginPage() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   // Without a Convex deployment the page keeps working against mock data.
   const auth = useAuth()
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn')
@@ -55,7 +57,7 @@ function LoginPage() {
           params: { groupId: DEMO_GROUP_ID },
         })
       } catch (cause) {
-        setError(readableError(cause))
+        setError(readableError(cause, t('login.genericError')))
       }
     },
   })
@@ -63,8 +65,8 @@ function LoginPage() {
   return (
     <>
       <PageHeader
-        title={isSignUp ? 'Create an account' : 'Login'}
-        subtitle="Group owners need an account; anonymous members join by QR code."
+        title={isSignUp ? t('login.signUpTitle') : t('login.signInTitle')}
+        subtitle={t('login.subtitle')}
       />
 
       <Card sx={{ maxWidth: 440, width: '100%' }}>
@@ -84,12 +86,12 @@ function LoginPage() {
                     onChange: ({ value }) =>
                       value.trim().length >= 2
                         ? undefined
-                        : 'Name must be at least 2 characters',
+                        : t('login.nameError'),
                   }}
                 >
                   {(field) => (
                     <TextField
-                      label="Name"
+                      label={t('login.name')}
                       fullWidth
                       autoComplete="name"
                       value={field.state.value}
@@ -115,12 +117,12 @@ function LoginPage() {
                   onChange: ({ value }) =>
                     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)
                       ? undefined
-                      : 'Enter a valid email address',
+                      : t('login.emailError'),
                 }}
               >
                 {(field) => (
                   <TextField
-                    label="Email"
+                    label={t('login.email')}
                     type="email"
                     fullWidth
                     autoComplete="email"
@@ -144,14 +146,12 @@ function LoginPage() {
                 name="password"
                 validators={{
                   onChange: ({ value }) =>
-                    value.length >= 6
-                      ? undefined
-                      : 'Password must be at least 6 characters',
+                    value.length >= 6 ? undefined : t('login.passwordError'),
                 }}
               >
                 {(field) => (
                   <TextField
-                    label="Password"
+                    label={t('login.password')}
                     type="password"
                     fullWidth
                     autoComplete={
@@ -181,7 +181,7 @@ function LoginPage() {
 
               {convexAuthEnabled ? null : (
                 <Alert severity="info" variant="outlined">
-                  Demo form — no backend connected yet.
+                  {t('login.demoNotice')}
                 </Alert>
               )}
 
@@ -197,11 +197,11 @@ function LoginPage() {
                   >
                     {isSubmitting
                       ? isSignUp
-                        ? 'Creating account…'
-                        : 'Signing in…'
+                        ? t('login.submittingSignUp')
+                        : t('login.submittingSignIn')
                       : isSignUp
-                        ? 'Create account'
-                        : 'Sign in'}
+                        ? t('login.submitSignUp')
+                        : t('login.submitSignIn')}
                   </Button>
                 )}
               </form.Subscribe>
@@ -209,7 +209,7 @@ function LoginPage() {
               <Divider />
 
               <Typography variant="body2" color="text.secondary">
-                {isSignUp ? 'Already have an account?' : 'New to EasyAA?'}{' '}
+                {isSignUp ? t('login.existingUser') : t('login.newUser')}{' '}
                 <Link
                   component="button"
                   type="button"
@@ -218,13 +218,12 @@ function LoginPage() {
                     setMode(isSignUp ? 'signIn' : 'signUp')
                   }}
                 >
-                  {isSignUp ? 'Sign in' : 'Create an account'}
+                  {isSignUp ? t('login.signInLink') : t('login.signUpLink')}
                 </Link>
               </Typography>
 
               <Typography variant="caption" color="text.secondary">
-                Registered users can create groups, manage members and archive
-                groups.
+                {t('login.note')}
               </Typography>
             </Stack>
           </form>
@@ -235,9 +234,9 @@ function LoginPage() {
 }
 
 /** Convex surfaces auth failures as `ConvexError`-ish values; show them plainly. */
-function readableError(cause: unknown): string {
+function readableError(cause: unknown, fallback: string): string {
   if (cause instanceof Error) {
     return cause.message.replace(/^\[.*?\]\s*/, '')
   }
-  return 'Could not sign in. Please try again.'
+  return fallback
 }

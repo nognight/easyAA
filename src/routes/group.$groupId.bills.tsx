@@ -22,11 +22,14 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
 import {
+  BILL_CATEGORIES,
   categoryColors,
-  categoryLabels,
   mockBills,
   mockMembers,
 } from '~/data/mock'
+import { useLocale } from '~/hooks/useLocale'
+import { useTranslation } from '~/i18n/useTranslation'
+import { categoryLabel } from '~/lib/categoryLabel'
 import { formatCurrency } from '~/lib/settlement'
 import type { Bill, BillCategory } from '~/lib/types'
 
@@ -34,10 +37,12 @@ export const Route = createFileRoute('/group/$groupId/bills')({
   component: BillsPage,
 })
 
-const categories = Object.keys(categoryLabels) as BillCategory[]
-
 function BillsPage() {
   const { groupId } = Route.useParams()
+  const { t } = useTranslation()
+  const { locale, currency } = useLocale()
+  const money = (value: number) => formatCurrency(value, locale, currency)
+
   const [bills, setBills] = useState<Bill[]>(mockBills)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
 
@@ -75,13 +80,13 @@ function BillsPage() {
   return (
     <>
       <PageHeader
-        title="Expenses"
-        subtitle="Every active member can add, edit or delete their own expenses."
+        title={t('bills.title')}
+        subtitle={t('bills.subtitle')}
         action={
           <Chip
             color="primary"
             variant="outlined"
-            label={`Total ${formatCurrency(total)}`}
+            label={t('bills.totalChip', { amount: money(total) })}
             sx={{ alignSelf: { xs: 'flex-start', sm: 'center' } }}
           />
         }
@@ -91,7 +96,7 @@ function BillsPage() {
         <Card className="order-2 md:order-1 md:col-span-2">
           <CardContent>
             <Typography variant="h6" className="mb-3">
-              Expense list
+              {t('bills.listTitle')}
             </Typography>
 
             {lastAdded ? (
@@ -101,7 +106,7 @@ function BillsPage() {
                 className="mb-3"
                 onClose={() => setLastAdded(null)}
               >
-                Added “{lastAdded}”.
+                {t('bills.added', { title: lastAdded })}
               </Alert>
             ) : null}
 
@@ -130,7 +135,9 @@ function BillsPage() {
                       <IconButton
                         edge="end"
                         size="small"
-                        aria-label={`Delete expense ${bill.title}`}
+                        aria-label={t('bills.deleteLabel', {
+                          title: bill.title,
+                        })}
                         onClick={remove}
                         sx={{ position: 'static', transform: 'none', mt: 0.25 }}
                       >
@@ -147,7 +154,7 @@ function BillsPage() {
                           fontSize: 14,
                         }}
                       >
-                        {categoryLabels[bill.category].charAt(0)}
+                        {categoryLabel(t, bill.category).charAt(0)}
                       </Avatar>
                     </ListItemAvatar>
                     <ListItemText
@@ -158,13 +165,17 @@ function BillsPage() {
                         fontWeight: 600,
                         noWrap: true,
                       }}
-                      secondary={`${categoryLabels[bill.category]} · paid by ${payer?.name ?? '—'} · ${bill.billDate}`}
+                      secondary={t('bills.rowSecondary', {
+                        category: categoryLabel(t, bill.category),
+                        payer: payer?.name ?? '—',
+                        date: bill.billDate,
+                      })}
                     />
                     <Typography
                       fontWeight={600}
                       sx={{ whiteSpace: 'nowrap', ml: { xs: 4.5, sm: 0 } }}
                     >
-                      {formatCurrency(bill.amount)}
+                      {money(bill.amount)}
                     </Typography>
                   </ListItem>
                 )
@@ -182,7 +193,7 @@ function BillsPage() {
               className="mb-3"
             >
               <AddIcon color="primary" fontSize="small" />
-              <Typography variant="h6">New expense</Typography>
+              <Typography variant="h6">{t('bills.newExpense')}</Typography>
             </Stack>
 
             <form
@@ -199,12 +210,12 @@ function BillsPage() {
                     onChange: ({ value }) =>
                       value.trim().length >= 2
                         ? undefined
-                        : 'Title must be at least 2 characters',
+                        : t('bills.titleError'),
                   }}
                 >
                   {(field) => (
                     <TextField
-                      label="Title"
+                      label={t('bills.titleLabel')}
                       fullWidth
                       size="small"
                       value={field.state.value}
@@ -228,16 +239,16 @@ function BillsPage() {
                   validators={{
                     onChange: ({ value }) => {
                       const parsed = Number(value)
-                      if (value === '') return 'Amount is required'
+                      if (value === '') return t('bills.amountRequired')
                       if (Number.isNaN(parsed) || parsed <= 0)
-                        return 'Amount must be greater than 0'
+                        return t('bills.amountPositive')
                       return undefined
                     },
                   }}
                 >
                   {(field) => (
                     <TextField
-                      label="Amount"
+                      label={t('bills.amount')}
                       fullWidth
                       size="small"
                       inputMode="decimal"
@@ -256,7 +267,9 @@ function BillsPage() {
                       slotProps={{
                         input: {
                           startAdornment: (
-                            <InputAdornment position="start">$</InputAdornment>
+                            <InputAdornment position="start">
+                              {currencySymbol(locale, currency)}
+                            </InputAdornment>
                           ),
                         },
                       }}
@@ -268,7 +281,7 @@ function BillsPage() {
                   {(field) => (
                     <TextField
                       select
-                      label="Category"
+                      label={t('bills.category')}
                       fullWidth
                       size="small"
                       value={field.state.value}
@@ -276,9 +289,9 @@ function BillsPage() {
                         field.handleChange(e.target.value as BillCategory)
                       }
                     >
-                      {categories.map((category) => (
+                      {BILL_CATEGORIES.map((category) => (
                         <MenuItem key={category} value={category}>
-                          {categoryLabels[category]}
+                          {categoryLabel(t, category)}
                         </MenuItem>
                       ))}
                     </TextField>
@@ -289,7 +302,7 @@ function BillsPage() {
                   {(field) => (
                     <TextField
                       select
-                      label="Payer"
+                      label={t('bills.payer')}
                       fullWidth
                       size="small"
                       value={field.state.value}
@@ -307,7 +320,7 @@ function BillsPage() {
                 <form.Field name="billDate">
                   {(field) => (
                     <TextField
-                      label="Date"
+                      label={t('bills.date')}
                       type="date"
                       fullWidth
                       size="small"
@@ -321,7 +334,7 @@ function BillsPage() {
                 <form.Field name="note">
                   {(field) => (
                     <TextField
-                      label="Note"
+                      label={t('bills.note')}
                       fullWidth
                       size="small"
                       multiline
@@ -343,7 +356,7 @@ function BillsPage() {
                       variant="contained"
                       disabled={!canSubmit || isSubmitting}
                     >
-                      Add expense
+                      {t('bills.submit')}
                     </Button>
                   )}
                 </form.Subscribe>
@@ -354,4 +367,13 @@ function BillsPage() {
       </div>
     </>
   )
+}
+
+/** Currency symbol for the amount prefix (no decimals), per active locale. */
+function currencySymbol(locale: string, currency: string): string {
+  const parts = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+  }).formatToParts(0)
+  return parts.find((part) => part.type === 'currency')?.value ?? currency
 }

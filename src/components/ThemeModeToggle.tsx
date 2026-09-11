@@ -4,16 +4,11 @@ import LightModeIcon from '@mui/icons-material/LightMode'
 import IconButton from '@mui/material/IconButton'
 import { useColorScheme } from '@mui/material/styles'
 import Tooltip from '@mui/material/Tooltip'
+import { useTranslation } from '~/i18n/useTranslation'
 
 /** `system` follows the browser / OS setting; the others are explicit overrides. */
 const modes = ['system', 'light', 'dark'] as const
 type Mode = (typeof modes)[number]
-
-const labels: Record<Mode, string> = {
-  system: 'Theme: follow system',
-  light: 'Theme: light',
-  dark: 'Theme: dark',
-}
 
 const icons: Record<Mode, typeof BrightnessAutoIcon> = {
   system: BrightnessAutoIcon,
@@ -33,16 +28,19 @@ const icons: Record<Mode, typeof BrightnessAutoIcon> = {
  */
 export function ThemeModeToggle() {
   const { mode, setMode } = useColorScheme()
+  const { t } = useTranslation()
 
   const current: Mode = modes.includes(mode as Mode) ? (mode as Mode) : 'system'
   const next = modes[(modes.indexOf(current) + 1) % modes.length]
   const Icon = icons[current]
 
+  const label = t(`theme.${current}`)
+
   return (
-    <Tooltip title={labels[current]}>
+    <Tooltip title={label}>
       <IconButton
         size="small"
-        aria-label={`${labels[current]} — switch to ${next}`}
+        aria-label={`${label} — ${t('theme.switchTo', { mode: t(`theme.names.${next}`) })}`}
         onClick={() => setMode(next)}
       >
         <Icon fontSize="small" />

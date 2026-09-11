@@ -9,57 +9,42 @@ import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { PageHeader } from '~/components/PageHeader'
 import { LinkButton } from '~/components/RouterButton'
+import { useTranslation } from '~/i18n/useTranslation'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
 })
 
+/** Feature highlights; the copy itself lives in the locale files. */
 const highlights = [
-  {
-    icon: <GroupAddIcon color="primary" />,
-    title: 'Instant group setup',
-    description:
-      'Create a group and start tracking expenses right away — no registration required for members.',
-  },
-  {
-    icon: <QrCode2Icon color="primary" />,
-    title: 'QR code invitation',
-    description:
-      'Members join by scanning a QR code and picking a display name, unique within the group.',
-  },
-  {
-    icon: <CalculateIcon color="primary" />,
-    title: 'Automatic AA split',
-    description:
-      'Equal share is calculated for you; net balances show exactly who owes whom.',
-  },
-  {
-    icon: <InsightsIcon color="primary" />,
-    title: 'Optimized settlement',
-    description:
-      'A greedy matcher turns messy balances into the fewest possible transfers.',
-  },
-]
+  { key: 'setup', icon: <GroupAddIcon color="primary" /> },
+  { key: 'invite', icon: <QrCode2Icon color="primary" /> },
+  { key: 'split', icon: <CalculateIcon color="primary" /> },
+  { key: 'settlement', icon: <InsightsIcon color="primary" /> },
+] as const satisfies readonly { key: string; icon: ReactNode }[]
 
 function HomePage() {
+  const { t } = useTranslation()
+
   return (
     <>
       <PageHeader
-        title="Group expense sharing, minus the spreadsheet"
-        subtitle="Create a group, share the QR code, and let EasyAA handle the AA math."
+        title={t('home.title')}
+        subtitle={t('home.subtitle')}
         action={
           <Stack direction="row" spacing={1} rowGap={1} flexWrap="wrap">
             <LinkButton to="/group/create" variant="contained">
-              Create group
+              {t('home.createGroup')}
             </LinkButton>
             <LinkButton
               to="/join/$code"
               params={{ code: 'ABC123' }}
               variant="outlined"
             >
-              Join demo group
+              {t('home.joinDemo')}
             </LinkButton>
           </Stack>
         }
@@ -67,7 +52,7 @@ function HomePage() {
 
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         {highlights.map((item) => (
-          <Grid key={item.title} size={{ xs: 12, sm: 6 }}>
+          <Grid key={item.key} size={{ xs: 12, sm: 6 }}>
             <Card className="h-full">
               <CardContent>
                 <Stack direction="row" spacing={1.5} alignItems="center">
@@ -76,7 +61,7 @@ function HomePage() {
                     variant="h6"
                     sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}
                   >
-                    {item.title}
+                    {t(`home.highlights.${item.key}.title`)}
                   </Typography>
                 </Stack>
                 <Typography
@@ -84,7 +69,7 @@ function HomePage() {
                   color="text.secondary"
                   className="mt-2"
                 >
-                  {item.description}
+                  {t(`home.highlights.${item.key}.description`)}
                 </Typography>
               </CardContent>
             </Card>
@@ -94,16 +79,16 @@ function HomePage() {
 
       <Box className="mt-8 flex flex-wrap gap-2">
         <LinkButton to="/login" variant="text">
-          Login
+          {t('home.login')}
         </LinkButton>
         <LinkButton to="/group/grp_1" variant="text">
-          Open demo dashboard
+          {t('home.openDemo')}
         </LinkButton>
         <LinkButton to="/group/grp_1/stats" variant="text">
-          View charts
+          {t('home.viewCharts')}
         </LinkButton>
         <LinkButton to="/group/grp_1/bills" variant="text">
-          Add an expense
+          {t('home.addExpense')}
         </LinkButton>
       </Box>
     </>

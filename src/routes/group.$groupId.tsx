@@ -8,22 +8,25 @@ import Typography from '@mui/material/Typography'
 import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
 import { LinkButton, LinkTab } from '~/components/RouterButton'
 import { mockGroup } from '~/data/mock'
+import type { TranslationKey } from '~/i18n/useTranslation'
+import { useTranslation } from '~/i18n/useTranslation'
 
 export const Route = createFileRoute('/group/$groupId')({
   component: GroupLayout,
 })
 
 const tabs = [
-  { label: 'Dashboard', to: '/group/$groupId' },
-  { label: 'Bills', to: '/group/$groupId/bills' },
-  { label: 'Stats', to: '/group/$groupId/stats' },
-  { label: 'Settlement', to: '/group/$groupId/settlement' },
-  { label: 'Members', to: '/group/$groupId/members' },
-  { label: 'Archive', to: '/group/$groupId/archive' },
-] as const
+  { labelKey: 'nav.group', to: '/group/$groupId' },
+  { labelKey: 'nav.bills', to: '/group/$groupId/bills' },
+  { labelKey: 'nav.stats', to: '/group/$groupId/stats' },
+  { labelKey: 'nav.settlement', to: '/group/$groupId/settlement' },
+  { labelKey: 'nav.members', to: '/group/$groupId/members' },
+  { labelKey: 'nav.archive', to: '/group/$groupId/archive' },
+] as const satisfies readonly { labelKey: TranslationKey; to: string }[]
 
 function GroupLayout() {
   const { groupId } = Route.useParams()
+  const { t } = useTranslation()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   const activeIndex = tabs.reduce((match, tab, index) => {
@@ -60,7 +63,7 @@ function GroupLayout() {
                 {mockGroup.name}
               </Typography>
               <Chip
-                label={mockGroup.status}
+                label={t(`common.status.${mockGroup.status}`)}
                 size="small"
                 color={mockGroup.status === 'ACTIVE' ? 'success' : 'default'}
                 variant="outlined"
@@ -72,11 +75,11 @@ function GroupLayout() {
               className="mt-1"
               sx={{ wordBreak: 'break-word' }}
             >
-              Invite code{' '}
+              {t('group.inviteCodeLabel')}{' '}
               <Box component="code" sx={{ fontWeight: 600 }}>
                 {mockGroup.inviteCode}
               </Box>{' '}
-              · join URL /join/{mockGroup.inviteCode}
+              {t('group.joinUrl', { code: mockGroup.inviteCode })}
             </Typography>
           </Box>
 
@@ -86,7 +89,7 @@ function GroupLayout() {
             startIcon={<QrCode2Icon />}
             variant="outlined"
           >
-            Invite by QR
+            {t('group.inviteByQr')}
           </LinkButton>
         </Stack>
       </Paper>
@@ -112,7 +115,7 @@ function GroupLayout() {
             key={tab.to}
             to={tab.to}
             params={{ groupId }}
-            label={tab.label}
+            label={t(tab.labelKey)}
           />
         ))}
       </Tabs>

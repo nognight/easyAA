@@ -25,23 +25,28 @@ import {
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { LanguageToggle } from '~/components/LanguageToggle'
 import { LinkButton } from '~/components/RouterButton'
 import { ThemeModeToggle } from '~/components/ThemeModeToggle'
+import { mockGroup } from '~/data/mock'
 import { useIsDesktop } from '~/hooks/useMediaQuery'
+import type { TranslationKey } from '~/i18n/useTranslation'
+import { useTranslation } from '~/i18n/useTranslation'
 import { useAuth } from '~/lib/auth'
 
 interface NavItem {
-  label: string
+  /** Translation key rather than a literal label, so the nav follows the language. */
+  labelKey: TranslationKey
   to: string
 }
 
 const navItems: NavItem[] = [
-  { label: 'Home', to: '/' },
-  { label: 'Group', to: '/group/grp_1' },
-  { label: 'Bills', to: '/group/grp_1/bills' },
-  { label: 'Stats', to: '/group/grp_1/stats' },
-  { label: 'Settlement', to: '/group/grp_1/settlement' },
-  { label: 'Members', to: '/group/grp_1/members' },
+  { labelKey: 'nav.home', to: '/' },
+  { labelKey: 'nav.group', to: '/group/grp_1' },
+  { labelKey: 'nav.bills', to: '/group/grp_1/bills' },
+  { labelKey: 'nav.stats', to: '/group/grp_1/stats' },
+  { labelKey: 'nav.settlement', to: '/group/grp_1/settlement' },
+  { labelKey: 'nav.members', to: '/group/grp_1/members' },
 ]
 
 function isActive(pathname: string, to: string): boolean {
@@ -52,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
   const auth = useAuth()
+  const { t } = useTranslation()
   const [navOpen, setNavOpen] = useState(false)
   const isDesktop = useIsDesktop()
 
@@ -84,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {isDesktop ? null : (
             <IconButton
               edge="start"
-              aria-label="Open navigation"
+              aria-label={t('nav.openMenu')}
               aria-expanded={navOpen}
               onClick={() => setNavOpen(true)}
               size="small"
@@ -106,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BalanceIcon fontSize="small" />
             </Avatar>
             <Typography variant="h6" fontWeight={700} noWrap>
-              EasyAA
+              {t('common.appName')}
             </Typography>
           </Stack>
 
@@ -123,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     color={active ? 'primary' : 'inherit'}
                     sx={{ fontWeight: active ? 700 : 500 }}
                   >
-                    {item.label}
+                    {t(item.labelKey)}
                   </Button>
                 )
               })}
@@ -132,19 +138,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <Box className="flex-1" />
 
+          <LanguageToggle />
           <ThemeModeToggle />
 
           {auth.enabled && auth.ready && !auth.authenticated ? (
             <LinkButton to="/login" size="small" color="inherit">
-              Login
+              {t('nav.login')}
             </LinkButton>
           ) : null}
 
           {auth.authenticated ? (
-            <Tooltip title="Sign out">
+            <Tooltip title={t('nav.signOut')}>
               <IconButton
                 size="small"
-                aria-label="Sign out"
+                aria-label={t('nav.signOut')}
                 onClick={() => {
                   void auth.signOut().then(() => navigate({ to: '/' }))
                 }}
@@ -154,9 +161,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Tooltip>
           ) : null}
 
-          <Tooltip title="Iceland Trip 2026 · ACTIVE">
+          <Tooltip
+            title={`${mockGroup.name} · ${t(`common.status.${mockGroup.status}`)}`}
+          >
             <Chip
-              label="Iceland Trip 2026 · ACTIVE"
+              label={`${mockGroup.name} · ${t(`common.status.${mockGroup.status}`)}`}
               size="small"
               color="success"
               variant="outlined"
@@ -182,10 +191,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           justifyContent="space-between"
           className="px-4 py-3"
         >
-          <Typography fontWeight={700}>Navigate</Typography>
+          <Typography fontWeight={700}>{t('nav.navigate')}</Typography>
           <IconButton
             size="small"
-            aria-label="Close navigation"
+            aria-label={t('nav.close')}
             onClick={() => setNavOpen(false)}
           >
             <CloseIcon fontSize="small" />
@@ -202,7 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={() => setNavOpen(false)}
               sx={{ minHeight: 48 }}
             >
-              <ListItemText primary={item.label} />
+              <ListItemText primary={t(item.labelKey)} />
             </ListItemButton>
           ))}
         </List>
@@ -231,8 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
           <Typography variant="body2" color="text.secondary">
-            EasyAA — group expense sharing with automatic AA split and optimized
-            settlement.
+            {t('common.appTagline')}
           </Typography>
         </Container>
       </Box>

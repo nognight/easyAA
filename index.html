@@ -28,13 +28,24 @@
       ;(() => {
         let dark = window.matchMedia('(prefers-color-scheme: dark)').matches
         try {
+          // Language follows the same rule: a saved choice wins, otherwise the
+          // browser / OS language decides. Only `en` / `zh` / `ja` are offered.
+          const supported = ['en', 'zh', 'ja']
+          const base = (localStorage.getItem('i18nextLng') || navigator.language
+            .toLowerCase()
+            .split('-')[0]
+          ).split('-')[0]
+          document.documentElement.lang = supported.includes(base)
+            ? base
+            : 'en'
+
           const mode = localStorage.getItem('mui-mode') || 'system'
           dark =
             mode === 'dark' ||
             (mode === 'system' &&
               window.matchMedia('(prefers-color-scheme: dark)').matches)
         } catch {
-          /* private mode / disabled storage — keep the OS preference above */
+          /* private mode / disabled storage — keep the OS preferences above */
         }
         document.documentElement.setAttribute(
           'data-mui-color-scheme',

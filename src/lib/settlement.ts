@@ -98,8 +98,19 @@ export function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-export function formatCurrency(value: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
+/**
+ * Formats money for the active language.
+ *
+ * The locale tag comes from `useLocale()` so the decimal separator, grouping and
+ * symbol follow the UI language (`$1,820.00` in English, `¥1,820.00` in Chinese,
+ * `￥1,820` in Japanese).
+ */
+export function formatCurrency(
+  value: number,
+  locale = 'en-US',
+  currency = 'USD',
+): string {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     maximumFractionDigits: 2,

@@ -12,7 +12,10 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
-import { categoryLabels, mockBills, mockMembers } from '~/data/mock'
+import { mockBills, mockMembers } from '~/data/mock'
+import { useLocale } from '~/hooks/useLocale'
+import { useTranslation } from '~/i18n/useTranslation'
+import { categoryLabel } from '~/lib/categoryLabel'
 import { formatCurrency } from '~/lib/settlement'
 
 export const Route = createFileRoute('/group/$groupId/archive')({
@@ -20,19 +23,19 @@ export const Route = createFileRoute('/group/$groupId/archive')({
 })
 
 function ArchivePage() {
+  const { t } = useTranslation()
+  const { locale, currency } = useLocale()
+  const money = (value: number) => formatCurrency(value, locale, currency)
+
   const payerName = (payerId: string) =>
     mockMembers.find((m) => m.id === payerId)?.name ?? '—'
 
   return (
     <>
-      <PageHeader
-        title="Archived view"
-        subtitle="Closed groups become read-only for long-term record keeping."
-      />
+      <PageHeader title={t('archive.title')} subtitle={t('archive.subtitle')} />
 
       <Alert severity="info" variant="outlined" className="mb-4">
-        The QR code still resolves, but opens the group in read-only mode.
-        Adding members and creating, editing or deleting expenses are disabled.
+        {t('archive.notice')}
       </Alert>
 
       <Card>
@@ -49,12 +52,15 @@ function ArchivePage() {
                     {bill.title}
                   </Typography>
                   <Typography fontWeight={700} sx={{ whiteSpace: 'nowrap' }}>
-                    {formatCurrency(bill.amount)}
+                    {money(bill.amount)}
                   </Typography>
                 </Stack>
                 <Typography variant="caption" color="text.secondary">
-                  {bill.billDate} · {categoryLabels[bill.category]} · paid by{' '}
-                  {payerName(bill.payerId)}
+                  {t('bills.rowSecondary', {
+                    category: categoryLabel(t, bill.category),
+                    payer: payerName(bill.payerId),
+                    date: bill.billDate,
+                  })}
                 </Typography>
               </Box>
             ))}
@@ -65,11 +71,13 @@ function ArchivePage() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Date</TableCell>
-                  <TableCell>Title</TableCell>
-                  <TableCell>Category</TableCell>
-                  <TableCell>Payer</TableCell>
-                  <TableCell align="right">Amount</TableCell>
+                  <TableCell>{t('archive.columnDate')}</TableCell>
+                  <TableCell>{t('archive.columnTitle')}</TableCell>
+                  <TableCell>{t('archive.columnCategory')}</TableCell>
+                  <TableCell>{t('archive.columnPayer')}</TableCell>
+                  <TableCell align="right">
+                    {t('archive.columnAmount')}
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -77,11 +85,9 @@ function ArchivePage() {
                   <TableRow key={bill.id}>
                     <TableCell>{bill.billDate}</TableCell>
                     <TableCell>{bill.title}</TableCell>
-                    <TableCell>{categoryLabels[bill.category]}</TableCell>
+                    <TableCell>{categoryLabel(t, bill.category)}</TableCell>
                     <TableCell>{payerName(bill.payerId)}</TableCell>
-                    <TableCell align="right">
-                      {formatCurrency(bill.amount)}
-                    </TableCell>
+                    <TableCell align="right">{money(bill.amount)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
