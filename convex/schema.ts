@@ -1,3 +1,4 @@
+import { authTables } from '@convex-dev/auth/server'
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import {
@@ -7,8 +8,20 @@ import {
 } from './lib/validators'
 
 export default defineSchema({
+  // users / authSessions / authAccounts / authRefreshTokens /
+  // authVerificationCodes / authRateLimits / authVerifiers — owned by
+  // Convex Auth. The `users` table is extended with an optional `name`, which
+  // the password provider stores on sign-up.
+  ...authTables,
+
   groups: defineTable({
     name: v.string(),
+    /**
+     * Convex Auth user id (`users._id`) of the registered owner.
+     *
+     * Stored as a plain string so rows created before auth was wired up stay
+     * readable; always compare it against the signed-in user id.
+     */
     ownerId: v.string(),
     inviteCode: v.string(),
     qrCodeUrl: v.optional(v.string()),
@@ -25,10 +38,18 @@ export default defineSchema({
     status: memberStatus,
     joinedAt: v.number(),
     leftAt: v.optional(v.number()),
+    /**
+     * The user this row belongs to: the owner's user id, or the anonymous
+     * user created when someone joins with a QR code. Older rows have none
+     * and are only reachable through the owner.
+     */
+    userId: v.optional(v.string()),
   })
     .index('by_group', ['groupId'])
     .index('by_group_and_status', ['groupId', 'status'])
-    .index('by_group_and_name', ['groupId', 'name']),
+    .index('by_group_and_name', ['groupId', 'name'])
+    .index('by_group_and_user', ['groupId', 'userId'])
+    .index('by_user', ['userId']),
 
   bills: defineTable({
     groupId: v.id('groups'),

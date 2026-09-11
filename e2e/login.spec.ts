@@ -60,4 +60,34 @@ test.describe('Login', () => {
       page.getByText('Demo form — no backend connected yet.'),
     ).toBeVisible()
   })
+
+  test('switches to the sign-up form and back', async ({ page }) => {
+    await goto(page, paths.login)
+
+    // Sign-in asks for credentials only.
+    await expect(page.getByLabel('Name')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Create an account' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible()
+    await expect(page.getByLabel('Name')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Sign in' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible()
+    await expect(page.getByLabel('Name')).toBeHidden()
+  })
+
+  test('validates the name on the sign-up form', async ({ page }) => {
+    await goto(page, paths.login)
+
+    await page.getByRole('button', { name: 'Create an account' }).click()
+    await fillField(page, 'Name', 'A')
+
+    await expect(page.getByText('Name must be at least 2 characters')).toBeVisible()
+
+    await fillField(page, 'Name', 'Alice')
+    await expect(page.getByText('Name must be at least 2 characters')).toBeHidden()
+  })
 })

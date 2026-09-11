@@ -1,19 +1,28 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { recordAudit } from './lib/audit'
-import { assertOwner, resolveGroupAccess } from './lib/access'
+import {
+  assertOwner,
+  getGroupOrThrow,
+  requireActor,
+  resolveGroupAccess,
+} from './lib/access'
 import { generateUniqueInviteCode } from './lib/codes'
-import { actor, groupStatus } from './lib/validators'
+import { groupStatus } from './lib/validators'
 
-/** Creates a group, a unique invite code and the owner's member row. */
+/**
+ * Creates a group for the signed-in user, plus a unique invite code and the
+ * owner's member row.
+ */
 export const create = mutation({
   args: {
     name: v.string(),
-    ownerId: v.string(),
     ownerName: v.optional(v.string()),
     qrCodeUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    const { userId } = await requireActor(ctx)
+
     const name = args.name.trim()
     if (name.length < 3) {
       throw new Error('Group name must be at least 3 characters')
@@ -26,7 +35,7 @@ export const create = mutation({
 
     const groupId = await ctx.db.insert('groups', {
       name,
-      ownerId: args.ownerId,
+      ownerId: userId,
       inviteCode,
       qrCodeUrl: args.qrCodeUrl,
       status: 'ACTIVE',
@@ -39,11 +48,12 @@ export const create = mutation({
       name: ownerName,
       status: 'ACTIVE',
       joinedAt: now,
+      userId,
     })
 
     await recordAudit(ctx, {
       groupId,
-      actorId: args.ownerId,
+      actorId: userId,
       actorType: 'OWNER',
       action: 'group.create',
       targetTable: 'groups',
@@ -74,12 +84,15 @@ export const getByInviteCode = query({
   },
 })
 
-export const listByOwner = query({
-  args: { ownerId: v.string() },
-  handler: async (ctx, args) => {
+/** Groups owned by the signed-in user. */
+export const listMine = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = (await ctx.auth.getUserIdentity())?.subject
+    if (userId === undefined) return []
     return await ctx.db
       .query('groups')
-      .withIndex('by_owner', (q) => q.eq('ownerId', args.ownerId))
+      .withIndex('by_owner', (q) => q.eq('ownerId', userId))
       .collect()
   },
 })
@@ -89,10 +102,10 @@ export const update = mutation({
     groupId: v.id('groups'),
     name: v.optional(v.string()),
     qrCodeUrl: v.optional(v.string()),
-    actor,
   },
   handler: async (ctx, args) => {
-    const access = await resolveGroupAccess(ctx, args.groupId, args.actor)
+    const actor = await requireActor(ctx)
+    const access = await resolveGroupAccess(ctx, args.groupId, actor)
     assertOwner(access, 'rename the group')
 
     const patch: { name?: string; qrCodeUrl?: string } = {}
@@ -108,7 +121,7 @@ export const update = mutation({
     await ctx.db.patch(args.groupId, patch)
     await recordAudit(ctx, {
       groupId: args.groupId,
-      actorId: args.actor.ownerId,
+      actorId: actor.userId,
       actorType: 'OWNER',
       action: 'group.update',
       targetTable: 'groups',
@@ -120,9 +133,10 @@ export const update = mutation({
 
 /** Closes a group; archived groups stay readable but reject financial writes. */
 export const setStatus = mutation({
-  args: { groupId: v.id('groups'), status: groupStatus, actor },
+  args: { groupId: v.id('groups'), status: groupStatus },
   handler: async (ctx, args) => {
-    const access = await resolveGroupAccess(ctx, args.groupId, args.actor)
+    const actor = await requireActor(ctx)
+    const access = await resolveGroupAccess(ctx, args.groupId, actor)
     assertOwner(access, 'archive the group')
 
     if (access.group.status === args.status) return
@@ -133,7 +147,7 @@ export const setStatus = mutation({
     })
     await recordAudit(ctx, {
       groupId: args.groupId,
-      actorId: args.actor.ownerId,
+      actorId: actor.userId,
       actorType: 'OWNER',
       action: args.status === 'ARCHIVED' ? 'group.archive' : 'group.reopen',
       targetTable: 'groups',
@@ -142,9 +156,15 @@ export const setStatus = mutation({
   },
 })
 
+/** Read-only audit trail; only the owner may see it. */
 export const auditLogs = query({
   args: { groupId: v.id('groups'), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    const group = await getGroupOrThrow(ctx, args.groupId)
+    const userId = (await ctx.auth.getUserIdentity())?.subject
+    if (userId === undefined || userId !== group.ownerId) {
+      throw new Error('Only the group owner can read the audit log')
+    }
     return await ctx.db
       .query('auditLogs')
       .withIndex('by_group_and_created_at', (q) =>

@@ -461,6 +461,7 @@ Timestamps are stored as epoch milliseconds and ISO date strings
 (`YYYY-MM-DD`) for `billDate`. Indexes cover the query shapes the UI needs:
 `groups.by_invite_code`, `members.by_group_and_status`,
 `members.by_group_and_name` (unique display name per group),
+`members.by_group_and_user` (a group holds one row per user),
 `bills.by_group_and_date`, `settlements.by_group_and_status` and
 `auditLogs.by_group_and_created_at`.
 
@@ -468,30 +469,68 @@ Timestamps are stored as epoch milliseconds and ISO date strings
 
 | Module | Functions |
 | --- | --- |
-| `groups` | `create`, `get`, `getByInviteCode`, `listByOwner`, `update`, `setStatus`, `auditLogs` |
-| `members` | `join`, `list`, `get`, `rename`, `leave`, `remove` |
+| `groups` | `create`, `get`, `getByInviteCode`, `listMine`, `update`, `setStatus`, `auditLogs` |
+| `members` | `join`, `list`, `get`, `me`, `rename`, `leave`, `remove` |
+| `auth` | `auth`, `signIn`, `signOut`, `store`, `isAuthenticated` (Convex Auth) |
 | `bills` | `create`, `update`, `remove`, `get`, `list`, `summary` |
 | `settlements` | `balances`, `preview`, `list`, `plan`, `markSettled` |
 
 ### Access control
 
-Convex Auth is not wired up yet, so mutations take an explicit `actor`
-(`{ ownerId }` for a registered owner, `{ memberId }` for an anonymous member).
-`convex/lib/access.ts` resolves that actor against the group and enforces:
+The caller is derived from the session, never from the arguments:
+`convex/lib/access.ts` reads `getAuthUserId(ctx)` and resolves it against the
+group via the `members.by_group_and_user` index. A mutation cannot claim to be
+somebody else.
 
-- owner-only actions — rename/archive a group, remove members;
+- the owner is matched by `groups.ownerId === users._id`;
+- participants are matched by `members.userId`;
+- owner-only actions — rename/archive a group, remove members, read the audit log;
 - participant actions — create expenses, leave the group;
 - ownership of a row — a member may only edit or delete expenses they created;
 - archived groups are read-only for every financial mutation.
 
 Every mutation also appends an `auditLogs` row in the same transaction.
-When Convex Auth lands, `actor` is derived from `ctx.auth.getUserIdentity()`
-instead of being passed by the client.
+
+### Authentication
+
+Convex Auth backs user login. Two providers are configured in `convex/auth.ts`:
+
+- **Password** (email + password) — the registered owner. The provider id is
+  `password` and the form picks the flow: `flow: 'signUp'` creates an account,
+  `flow: 'signIn'` signs an existing one in. Passwords are hashed with Scrypt by
+  the provider's default crypto; `validatePasswordRequirements` keeps the
+  six-character minimum the form already enforced, and `profile` lower-cases and
+  validates the email before it becomes the account id.
+- **Anonymous** — keeps joining a group account-free. The invite screen signs
+  the visitor in anonymously, so their member row is bound to a real user id and
+  `ctx.auth.getUserIdentity()` works for participants too.
+
+`convex/schema.ts` spreads `authTables` and extends `users` with an optional
+`name`. The client wraps the router in `ConvexAuthProvider`
+(`src/main.tsx`); `src/lib/auth.ts` exposes `useAuth()` so components can read
+the session without branching on whether a deployment exists, and the login
+route switches between sign-in and sign-up in place.
+
+Anonymous sign-in and password sign-in both need a deployment:
+
+```bash
+npx convex dev                       # configure the deployment
+npx @convex-dev/auth                 # generate JWT_PRIVATE_KEY / JWKS
+npx convex env set SITE_URL http://localhost:5173
+```
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `SITE_URL` | Convex deployment | origin Convex Auth redirects back to |
+| `JWT_PRIVATE_KEY`, `JWKS` | Convex deployment | session signing keys, written by `npx @convex-dev/auth` |
+
+Without `VITE_CONVEX_URL` the app keeps running on mock data: the login page
+says it is a demo, the guards stay open and nothing calls the backend.
 
 ### Client integration
 
 `src/lib/convex.ts` creates a `ConvexReactClient` from `VITE_CONVEX_URL` and
-`src/main.tsx` mounts `ConvexProvider` around the router; the provider is
+`src/main.tsx` mounts `ConvexAuthProvider` around the router; the provider is
 skipped when the variable is empty, so the mock-data shell still runs. Calling
 the functions only needs the generated bindings:
 
@@ -552,7 +591,6 @@ What is left to finish the wiring:
 
 - point the routes at `api.*` instead of `src/data/mock.ts` (form submissions
   still `console.info`);
-- add Convex Auth and derive `actor` from the authenticated identity;
 - persist the generated QR code URL on group creation (the column and
   `groups.update` already exist);
 - run `npm run convex:deploy` as part of the Vercel build.
