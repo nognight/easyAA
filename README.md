@@ -1,5 +1,9 @@
 # EasyAA — Group Expense Sharing
 
+[![push](https://cnb.cool/nognight/easyAA/-/badge/git/latest/ci/status/push)](https://cnb.cool/nognight/easyAA/-/build)
+[![pull_request](https://cnb.cool/nognight/easyAA/-/badge/git/latest/ci/status/pull_request)](https://cnb.cool/nognight/easyAA/-/build)
+[![pipeline as code](https://cnb.cool/nognight/easyAA/-/badge/git/latest/ci/pipeline-as-code)](https://cnb.cool/nognight/easyAA/-/blob/main/.cnb.yml)
+
 A group expense-sharing web application for travel, dining, team events, and any group
 activity where costs need to be split fairly.
 
@@ -291,6 +295,12 @@ cards) actually appears.
   prematurely displayed one.
 
 ### Continuous integration
+
+The badges at the top of this file report the latest build status: `push` and
+`pull_request` show the status and duration of the most recent pipeline on each
+event (success / failure), and `pipeline as code` links to the `.cnb.yml` that
+defines it. They are served by CNB at
+`/-/badge/git/latest/ci/status/{push,pull_request}`.
 
 `.cnb.yml` runs `install → lint → build → e2e` on `main` pushes and on pull
 requests. The `lint` stage is `biome check`, so a formatting drift, a lint
