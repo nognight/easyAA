@@ -11,12 +11,10 @@ import { useMemo } from 'react'
 import { PageHeader } from '~/components/PageHeader'
 import { ResponsiveChart } from '~/components/ResponsiveChart'
 import { StatCard } from '~/components/StatCard'
-import {
-  categoryColors,
-  categoryLabels,
-  mockBills,
-  mockMembers,
-} from '~/data/mock'
+import { categoryColors, mockBills, mockMembers } from '~/data/mock'
+import { useLocale } from '~/hooks/useLocale'
+import { useTranslation } from '~/i18n/useTranslation'
+import { categoryLabel } from '~/lib/categoryLabel'
 import { computeBalances, formatCurrency } from '~/lib/settlement'
 import type { BillCategory } from '~/lib/types'
 
@@ -25,6 +23,10 @@ export const Route = createFileRoute('/group/$groupId/stats')({
 })
 
 function StatsPage() {
+  const { t } = useTranslation()
+  const { locale, currency } = useLocale()
+  const money = (value: number) => formatCurrency(value, locale, currency)
+
   const data = useMemo(() => {
     const total = mockBills.reduce((sum, bill) => sum + bill.amount, 0)
 
@@ -47,7 +49,7 @@ function StatsPage() {
       total,
       pie: [...byCategory.entries()].map(([category, amount]) => ({
         id: category,
-        label: categoryLabels[category],
+        label: categoryLabel(t, category),
         value: Math.round(amount * 100) / 100,
         color: categoryColors[category],
       })),
@@ -58,7 +60,9 @@ function StatsPage() {
       memberNames: balances.map((b) => b.name),
       memberPaid: balances.map((b) => b.paid),
     }
-  }, [])
+    // Category labels and the money format are translated, so the memo follows
+    // the active language.
+  }, [t])
 
   const perPerson = mockMembers.length
     ? Math.round((data.total / mockMembers.length) * 100) / 100
@@ -66,27 +70,27 @@ function StatsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Analytics"
-        subtitle="Overview, category breakdown, daily trend and member contribution."
-      />
+      <PageHeader title={t('stats.title')} subtitle={t('stats.subtitle')} />
 
       <Grid container spacing={{ xs: 1.5, sm: 2 }} className="mb-4">
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard label="Total expenses" value={formatCurrency(data.total)} />
+          <StatCard
+            label={t('dashboard.totalExpenses')}
+            value={money(data.total)}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard label="Bills" value={String(mockBills.length)} />
+          <StatCard label={t('stats.bills')} value={String(mockBills.length)} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
-            label="Average per person"
-            value={formatCurrency(perPerson)}
+            label={t('dashboard.averagePerPerson')}
+            value={money(perPerson)}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
-            label="Spending days"
+            label={t('dashboard.spendingDays')}
             value={String(data.trendDates.length)}
           />
         </Grid>
@@ -97,7 +101,7 @@ function StatsPage() {
           <Card className="h-full">
             <CardContent>
               <Typography variant="h6" className="mb-2">
-                Category breakdown
+                {t('stats.categoryBreakdown')}
               </Typography>
               <ResponsiveChart minWidth={240} height={260}>
                 {(width) => (
@@ -110,7 +114,7 @@ function StatsPage() {
                         innerRadius: 50,
                         paddingAngle: 2,
                         cornerRadius: 4,
-                        valueFormatter: (item) => formatCurrency(item.value),
+                        valueFormatter: (item) => money(item.value),
                       },
                     ]}
                   />
@@ -124,7 +128,7 @@ function StatsPage() {
           <Card className="h-full">
             <CardContent>
               <Typography variant="h6" className="mb-2">
-                Daily expense trend
+                {t('stats.dailyTrend')}
               </Typography>
               <ResponsiveChart minWidth={320} height={260}>
                 {(width) => (
@@ -135,13 +139,13 @@ function StatsPage() {
                     series={[
                       {
                         data: data.trendValues,
-                        label: 'Spend per day',
+                        label: t('stats.spendPerDay'),
                         area: true,
                         // Brand primary. #4caf50 reads on both the light and
                         // the dark background (>= 2.7:1), so one value is
                         // enough for both schemes.
                         color: '#4caf50',
-                        valueFormatter: (value) => formatCurrency(value ?? 0),
+                        valueFormatter: (value) => money(value ?? 0),
                       },
                     ]}
                   />
@@ -161,9 +165,11 @@ function StatsPage() {
                 spacing={1}
                 className="mb-2 flex-wrap"
               >
-                <Typography variant="h6">Member contribution</Typography>
+                <Typography variant="h6">
+                  {t('stats.memberContribution')}
+                </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Amount paid per member
+                  {t('stats.amountPaidPerMember')}
                 </Typography>
               </Stack>
               <ResponsiveChart minWidth={320} height={280}>
@@ -175,12 +181,12 @@ function StatsPage() {
                     series={[
                       {
                         data: data.memberPaid,
-                        label: 'Paid',
+                        label: t('stats.paid'),
                         // Brand secondary (yellow 500) is only legible on dark
                         // surfaces, so the series uses the 600 tone, which
                         // stays visible in both schemes.
                         color: '#ebd700',
-                        valueFormatter: (value) => formatCurrency(value ?? 0),
+                        valueFormatter: (value) => money(value ?? 0),
                       },
                     ]}
                   />

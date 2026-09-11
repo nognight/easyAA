@@ -24,6 +24,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
 import { mockBills, mockMembers } from '~/data/mock'
+import { useLocale } from '~/hooks/useLocale'
+import { useTranslation } from '~/i18n/useTranslation'
 import {
   computeBalances,
   computeSettlement,
@@ -35,6 +37,10 @@ export const Route = createFileRoute('/group/$groupId/settlement')({
 })
 
 function SettlementPage() {
+  const { t } = useTranslation()
+  const { locale, currency } = useLocale()
+  const money = (value: number) => formatCurrency(value, locale, currency)
+
   const balances = computeBalances(mockBills, mockMembers)
   const { transfers, names } = computeSettlement(balances)
   const total = mockBills.reduce((sum, bill) => sum + bill.amount, 0)
@@ -54,22 +60,18 @@ function SettlementPage() {
       <Table size="small">
         <TableHead>
           <TableRow>
-            <TableCell>Member</TableCell>
-            <TableCell align="right">Paid</TableCell>
-            <TableCell align="right">Share</TableCell>
-            <TableCell align="right">Net</TableCell>
+            <TableCell>{t('settlement.columnMember')}</TableCell>
+            <TableCell align="right">{t('settlement.columnPaid')}</TableCell>
+            <TableCell align="right">{t('settlement.columnShare')}</TableCell>
+            <TableCell align="right">{t('settlement.columnNet')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {balances.map((balance) => (
             <TableRow key={balance.memberId}>
               <TableCell>{balance.name}</TableCell>
-              <TableCell align="right">
-                {formatCurrency(balance.paid)}
-              </TableCell>
-              <TableCell align="right">
-                {formatCurrency(balance.share)}
-              </TableCell>
+              <TableCell align="right">{money(balance.paid)}</TableCell>
+              <TableCell align="right">{money(balance.share)}</TableCell>
               <TableCell
                 align="right"
                 sx={{
@@ -83,7 +85,7 @@ function SettlementPage() {
                 }}
               >
                 {balance.net > 0 ? '+' : ''}
-                {formatCurrency(balance.net)}
+                {money(balance.net)}
               </TableCell>
             </TableRow>
           ))}
@@ -95,8 +97,11 @@ function SettlementPage() {
   return (
     <>
       <PageHeader
-        title="Settlement"
-        subtitle={`Equal split across ${mockMembers.length} members · total ${formatCurrency(total)}`}
+        title={t('settlement.title')}
+        subtitle={t('settlement.subtitle', {
+          count: mockMembers.length,
+          total: money(total),
+        })}
       />
 
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
@@ -109,7 +114,7 @@ function SettlementPage() {
           <Card className="h-full">
             <CardContent>
               <Typography variant="h6" className="mb-3">
-                Balances
+                {t('settlement.balances')}
               </Typography>
               {balanceRows}
             </CardContent>
@@ -120,21 +125,26 @@ function SettlementPage() {
           <Card className="h-full">
             <CardContent>
               <Typography variant="h6" className="mb-1">
-                Optimized transfers
+                {t('settlement.transfers')}
               </Typography>
               <Typography
                 variant="body2"
                 color="text.secondary"
                 className="mb-3"
               >
-                {transfers.length} transfer{transfers.length === 1 ? '' : 's'} —
-                the fewest needed to settle all balances.
+                {transfers.length === 1
+                  ? t('settlement.transfersSummaryOne', {
+                      count: transfers.length,
+                    })
+                  : t('settlement.transfersSummary', {
+                      count: transfers.length,
+                    })}
               </Typography>
 
               <Stack spacing={1.5}>
                 {transfers.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
-                    Everyone is settled up.
+                    {t('settlement.allSettled')}
                   </Typography>
                 ) : (
                   transfers.map((transfer) => (
@@ -155,7 +165,7 @@ function SettlementPage() {
                       <Box className="flex-1" />
                       {/* Pushes the amount to its own line on very narrow phones. */}
                       <Typography fontWeight={700} color="primary.main">
-                        {formatCurrency(transfer.amount)}
+                        {money(transfer.amount)}
                       </Typography>
                     </Stack>
                   ))
@@ -169,7 +179,7 @@ function SettlementPage() {
                 sx={{ display: { xs: 'inline-flex', md: 'none' } }}
                 onClick={() => setDetailsOpen(true)}
               >
-                View balances
+                {t('settlement.viewBalances')}
               </Button>
             </CardContent>
           </Card>
@@ -184,9 +194,9 @@ function SettlementPage() {
         maxWidth="xs"
       >
         <DialogTitle sx={{ pr: 6 }}>
-          Balances
+          {t('settlement.balances')}
           <IconButton
-            aria-label="Close"
+            aria-label={t('common.close')}
             onClick={() => setDetailsOpen(false)}
             sx={{ position: 'absolute', right: 8, top: 8 }}
           >
@@ -197,7 +207,9 @@ function SettlementPage() {
           {balanceRows}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDetailsOpen(false)}>Close</Button>
+          <Button onClick={() => setDetailsOpen(false)}>
+            {t('settlement.close')}
+          </Button>
         </DialogActions>
       </Dialog>
     </>

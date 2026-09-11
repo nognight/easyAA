@@ -16,7 +16,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { LinkButton } from '~/components/RouterButton'
 import { StatCard } from '~/components/StatCard'
-import { categoryLabels, mockBills, mockMembers } from '~/data/mock'
+import { mockBills, mockMembers } from '~/data/mock'
+import { useLocale } from '~/hooks/useLocale'
+import { useTranslation } from '~/i18n/useTranslation'
+import { categoryLabel } from '~/lib/categoryLabel'
 import { computeBalances, formatCurrency } from '~/lib/settlement'
 
 export const Route = createFileRoute('/group/$groupId/')({
@@ -25,6 +28,10 @@ export const Route = createFileRoute('/group/$groupId/')({
 
 function GroupDashboardPage() {
   const { groupId } = Route.useParams()
+  const { t } = useTranslation()
+  const { locale, currency } = useLocale()
+  const money = (value: number) => formatCurrency(value, locale, currency)
+
   const total = mockBills.reduce((sum, bill) => sum + bill.amount, 0)
   const balances = computeBalances(mockBills, mockMembers)
   const perPerson = balances[0]?.share ?? 0
@@ -33,15 +40,15 @@ function GroupDashboardPage() {
   return (
     <>
       <PageHeader
-        title="Overview"
-        subtitle="Total spending, headcount and the latest expenses at a glance."
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.subtitle')}
         action={
           <LinkButton
             to="/group/$groupId/bills"
             params={{ groupId }}
             variant="contained"
           >
-            Add expense
+            {t('dashboard.addExpense')}
           </LinkButton>
         }
       />
@@ -49,33 +56,33 @@ function GroupDashboardPage() {
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
-            label="Total expenses"
-            value={formatCurrency(total)}
-            hint={`${mockBills.length} bills`}
+            label={t('dashboard.totalExpenses')}
+            value={money(total)}
+            hint={t('dashboard.billsCount', { count: mockBills.length })}
             icon={<ReceiptLongIcon color="primary" />}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
-            label="Members"
+            label={t('dashboard.members')}
             value={String(mockMembers.length)}
-            hint="Active participants"
+            hint={t('dashboard.activeParticipants')}
             icon={<GroupIcon color="primary" />}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
-            label="Average per person"
-            value={formatCurrency(perPerson)}
-            hint="Equal (AA) share"
+            label={t('dashboard.averagePerPerson')}
+            value={money(perPerson)}
+            hint={t('dashboard.equalShare')}
             icon={<SavingsIcon color="primary" />}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
-            label="Spending days"
+            label={t('dashboard.spendingDays')}
             value={String(days)}
-            hint="Days with recorded bills"
+            hint={t('dashboard.daysWithBills')}
             icon={<EventIcon color="primary" />}
           />
         </Grid>
@@ -95,14 +102,14 @@ function GroupDashboardPage() {
                   variant="h6"
                   sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}
                 >
-                  Recent expenses
+                  {t('dashboard.recentExpenses')}
                 </Typography>
                 <LinkButton
                   to="/group/$groupId/bills"
                   params={{ groupId }}
                   size="small"
                 >
-                  View all
+                  {t('common.viewAll')}
                 </LinkButton>
               </Stack>
               <List disablePadding>
@@ -123,10 +130,10 @@ function GroupDashboardPage() {
                       </ListItemAvatar>
                       <ListItemText
                         primary={bill.title}
-                        secondary={`${categoryLabels[bill.category]} · ${bill.billDate}`}
+                        secondary={`${categoryLabel(t, bill.category)} · ${bill.billDate}`}
                       />
                       <Typography fontWeight={600}>
-                        {formatCurrency(bill.amount)}
+                        {money(bill.amount)}
                       </Typography>
                     </ListItem>
                   ))}
@@ -144,13 +151,15 @@ function GroupDashboardPage() {
                 alignItems="center"
                 className="mb-2"
               >
-                <Typography variant="h6">Net balances</Typography>
+                <Typography variant="h6">
+                  {t('dashboard.netBalances')}
+                </Typography>
                 <LinkButton
                   to="/group/$groupId/settlement"
                   params={{ groupId }}
                   size="small"
                 >
-                  Settle up
+                  {t('dashboard.settleUp')}
                 </LinkButton>
               </Stack>
               <List disablePadding>
@@ -161,7 +170,9 @@ function GroupDashboardPage() {
                     </ListItemAvatar>
                     <ListItemText
                       primary={balance.name}
-                      secondary={`paid ${formatCurrency(balance.paid)}`}
+                      secondary={t('dashboard.paidAmount', {
+                        amount: money(balance.paid),
+                      })}
                     />
                     <Typography
                       fontWeight={700}
@@ -174,7 +185,7 @@ function GroupDashboardPage() {
                       }
                     >
                       {balance.net > 0 ? '+' : ''}
-                      {formatCurrency(balance.net)}
+                      {money(balance.net)}
                     </Typography>
                   </ListItem>
                 ))}

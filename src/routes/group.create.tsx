@@ -7,6 +7,7 @@ import TextField from '@mui/material/TextField'
 import { useForm } from '@tanstack/react-form'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
+import { useTranslation } from '~/i18n/useTranslation'
 
 export const Route = createFileRoute('/group/create')({
   component: CreateGroupPage,
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/group/create')({
 
 function CreateGroupPage() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const form = useForm({
     defaultValues: {
@@ -29,8 +31,8 @@ function CreateGroupPage() {
   return (
     <>
       <PageHeader
-        title="Create group"
-        subtitle="A unique invite code and QR code are generated automatically."
+        title={t('createGroup.title')}
+        subtitle={t('createGroup.subtitle')}
       />
 
       <Card sx={{ maxWidth: 520, width: '100%' }}>
@@ -49,14 +51,14 @@ function CreateGroupPage() {
                   onChange: ({ value }) =>
                     value.trim().length >= 3
                       ? undefined
-                      : 'Group name must be at least 3 characters',
+                      : t('createGroup.nameError'),
                 }}
               >
                 {(field) => (
                   <TextField
-                    label="Group name"
+                    label={t('createGroup.name')}
                     fullWidth
-                    placeholder="Iceland Trip 2026"
+                    placeholder={t('createGroup.namePlaceholder')}
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -77,12 +79,12 @@ function CreateGroupPage() {
                 {(field) => (
                   <TextField
                     select
-                    label="Currency"
+                    label={t('common.currency')}
                     fullWidth
                     value={field.state.value}
                     onChange={(e) => field.handleChange(e.target.value)}
                   >
-                    {['USD', 'EUR', 'CNY', 'ISK'].map((code) => (
+                    {['USD', 'EUR', 'CNY', 'JPY', 'ISK'].map((code) => (
                       <MenuItem key={code} value={code}>
                         {code}
                       </MenuItem>
@@ -99,7 +101,7 @@ function CreateGroupPage() {
                     size="large"
                     disabled={!canSubmit}
                   >
-                    Create group
+                    {t('createGroup.submit')}
                   </Button>
                 )}
               </form.Subscribe>
