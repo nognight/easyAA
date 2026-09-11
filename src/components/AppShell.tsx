@@ -1,9 +1,7 @@
-import BalanceIcon from '@mui/icons-material/Balance'
 import CloseIcon from '@mui/icons-material/Close'
 import LogoutIcon from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
 import AppBar from '@mui/material/AppBar'
-import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -26,6 +24,7 @@ import {
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { LanguageToggle } from '~/components/LanguageToggle'
+import { Logo } from '~/components/Logo'
 import { LinkButton } from '~/components/RouterButton'
 import { ThemeModeToggle } from '~/components/ThemeModeToggle'
 import { mockGroup } from '~/data/mock'
@@ -108,9 +107,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="min-w-0 no-underline"
             sx={{ color: 'text.primary' }}
           >
-            <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32 }}>
-              <BalanceIcon fontSize="small" />
-            </Avatar>
+            {/* Decorative: the wordmark next to it already names the link. */}
+            <Logo size={32} title="" />
             <Typography variant="h6" fontWeight={700} noWrap>
               {t('common.appName')}
             </Typography>
