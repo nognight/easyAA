@@ -4,6 +4,7 @@ import { recordAudit } from './lib/audit'
 import {
   assertActive,
   assertNotArchived,
+  requireActor,
   resolveGroupAccess,
 } from './lib/access'
 import {
@@ -12,7 +13,7 @@ import {
   assertGroupMember,
   assertTitle,
 } from './lib/bills'
-import { actor, billCategory } from './lib/validators'
+import { billCategory } from './lib/validators'
 
 export const create = mutation({
   args: {
@@ -23,10 +24,10 @@ export const create = mutation({
     payerId: v.id('members'),
     billDate: v.string(),
     note: v.optional(v.string()),
-    actor,
   },
   handler: async (ctx, args) => {
-    const access = await resolveGroupAccess(ctx, args.groupId, args.actor)
+    const actor = await requireActor(ctx)
+    const access = await resolveGroupAccess(ctx, args.groupId, actor)
     assertNotArchived(access)
     assertActive(access, 'add expenses')
 
@@ -55,7 +56,7 @@ export const create = mutation({
 
     await recordAudit(ctx, {
       groupId: args.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'bill.create',
       targetTable: 'bills',
@@ -76,13 +77,13 @@ export const update = mutation({
     payerId: v.optional(v.id('members')),
     billDate: v.optional(v.string()),
     note: v.optional(v.string()),
-    actor,
   },
   handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
     const bill = await ctx.db.get(args.billId)
     if (bill === null) throw new Error('Bill not found')
 
-    const access = await resolveGroupAccess(ctx, bill.groupId, args.actor)
+    const access = await resolveGroupAccess(ctx, bill.groupId, actor)
     assertNotArchived(access)
     assertActive(access, 'edit expenses')
     if (!access.isOwner && bill.creatorId !== access.member?._id) {
@@ -115,7 +116,7 @@ export const update = mutation({
     await ctx.db.patch(args.billId, { ...patch, updatedAt: Date.now() })
     await recordAudit(ctx, {
       groupId: bill.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'bill.update',
       targetTable: 'bills',
@@ -126,12 +127,13 @@ export const update = mutation({
 })
 
 export const remove = mutation({
-  args: { billId: v.id('bills'), actor },
+  args: { billId: v.id('bills') },
   handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
     const bill = await ctx.db.get(args.billId)
     if (bill === null) throw new Error('Bill not found')
 
-    const access = await resolveGroupAccess(ctx, bill.groupId, args.actor)
+    const access = await resolveGroupAccess(ctx, bill.groupId, actor)
     assertNotArchived(access)
     assertActive(access, 'delete expenses')
     if (!access.isOwner && bill.creatorId !== access.member?._id) {
@@ -141,7 +143,7 @@ export const remove = mutation({
     await ctx.db.delete(args.billId)
     await recordAudit(ctx, {
       groupId: bill.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'bill.delete',
       targetTable: 'bills',

@@ -8,8 +8,10 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
 import type * as bills from "../bills.js";
 import type * as groups from "../groups.js";
+import type * as http from "../http.js";
 import type * as lib_aa from "../lib/aa.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_audit from "../lib/audit.js";
@@ -26,8 +28,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
   bills: typeof bills;
   groups: typeof groups;
+  http: typeof http;
   "lib/aa": typeof lib_aa;
   "lib/access": typeof lib_access;
   "lib/audit": typeof lib_audit;

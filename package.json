@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "generate:routes": "node scripts/generate-routes.mjs",
-    "build": "npm run generate:routes && tsc -b && vite build",
+    "build": "npm run generate:routes && tsc -b && tsc -p convex/tsconfig.json && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "convex:dev": "convex dev",
@@ -17,6 +17,7 @@
     "test:e2e:install": "playwright install --with-deps chromium"
   },
   "dependencies": {
+    "@convex-dev/auth": "^0.0.95",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/icons-material": "^7.3.4",

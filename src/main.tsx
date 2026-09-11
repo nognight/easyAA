@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
-import { ConvexProvider } from 'convex/react'
+import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 import { theme } from '~/theme'
@@ -31,7 +31,13 @@ createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider theme={theme} defaultMode="system">
       <CssBaseline />
-      {convex === null ? app : <ConvexProvider client={convex}>{app}</ConvexProvider>}
+      {convex === null ? (
+        app
+      ) : (
+        // `ConvexAuthProvider` wraps `ConvexProvider` and adds the session,
+        // so every `useAuth` / `useQuery` call below sees the signed-in user.
+        <ConvexAuthProvider client={convex}>{app}</ConvexAuthProvider>
+      )}
     </ThemeProvider>
   </StrictMode>,
 )

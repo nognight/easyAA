@@ -1,18 +1,44 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import type { MutationCtx } from './_generated/server'
+import type { Doc, Id } from './_generated/dataModel'
 import { recordAudit } from './lib/audit'
 import {
   assertActive,
   assertNotArchived,
   assertOwner,
+  requireActor,
   resolveGroupAccess,
 } from './lib/access'
-import { actor, memberStatus } from './lib/validators'
+import { memberStatus } from './lib/validators'
+
+/**
+ * Joining a group is account-free in the product sense: the invite screen
+ * signs the visitor in anonymously, so we know *which user* the member row
+ * belongs to without asking them to register.
+ */
+async function assertUserHasNoMemberRow(
+  ctx: MutationCtx,
+  groupId: Id<'groups'>,
+  userId: Id<'users'>,
+): Promise<void> {
+  const existing = await ctx.db
+    .query('members')
+    .withIndex('by_group_and_user', (q) =>
+      q.eq('groupId', groupId).eq('userId', userId),
+    )
+    .first()
+  if (existing !== null) {
+    throw new Error('You have already joined this group')
+  }
+}
 
 /** Anonymous join: a display name that is unique inside the group. */
 export const join = mutation({
   args: { inviteCode: v.string(), name: v.string() },
   handler: async (ctx, args) => {
+    const { userId } = await requireActor(ctx)
+
     const inviteCode = args.inviteCode.trim().toUpperCase()
     const group = await ctx.db
       .query('groups')
@@ -32,26 +58,32 @@ export const join = mutation({
       throw new Error('This group is archived and no longer accepts members')
     }
 
-    const existing = await ctx.db
+    await assertUserHasNoMemberRow(ctx, group._id, userId)
+
+    const taken = await ctx.db
       .query('members')
       .withIndex('by_group_and_name', (q) =>
         q.eq('groupId', group._id).eq('name', name),
       )
       .first()
 
-    if (existing !== null) {
+    if (taken !== null) {
       // Re-joining after leaving is a soft-delete reversal, not a new member.
-      if (existing.status === 'LEFT') {
-        await ctx.db.patch(existing._id, { status: 'ACTIVE', leftAt: undefined })
+      if (taken.status === 'LEFT') {
+        await ctx.db.patch(taken._id, {
+          status: 'ACTIVE',
+          leftAt: undefined,
+          userId,
+        })
         await recordAudit(ctx, {
           groupId: group._id,
-          actorId: existing._id,
+          actorId: userId,
           actorType: 'MEMBER',
           action: 'member.rejoin',
           targetTable: 'members',
-          targetId: existing._id,
+          targetId: taken._id,
         })
-        return { groupId: group._id, memberId: existing._id }
+        return { groupId: group._id, memberId: taken._id }
       }
       throw new Error('That display name is already taken in this group')
     }
@@ -61,11 +93,12 @@ export const join = mutation({
       name,
       status: 'ACTIVE',
       joinedAt: Date.now(),
+      userId,
     })
 
     await recordAudit(ctx, {
       groupId: group._id,
-      actorId: memberId,
+      actorId: userId,
       actorType: 'MEMBER',
       action: 'member.join',
       targetTable: 'members',
@@ -111,39 +144,63 @@ export const get = query({
   },
 })
 
-/** Owners rename members; anonymous members rename only themselves. */
-export const rename = mutation({
-  args: { memberId: v.id('members'), name: v.string(), actor },
+/** The signed-in user's member row in a group, if any. */
+export const me = query({
+  args: { groupId: v.id('groups') },
   handler: async (ctx, args) => {
+    const userId = (await ctx.auth.getUserIdentity())?.subject
+    if (userId === undefined) return null
+    return await ctx.db
+      .query('members')
+      .withIndex('by_group_and_user', (q) =>
+        q.eq('groupId', args.groupId).eq('userId', userId as Id<'users'>),
+      )
+      .first()
+  },
+})
+
+async function assertRenamable(
+  ctx: MutationCtx,
+  args: { memberId: Id<'members'>; name: string },
+  member: Doc<'members'>,
+): Promise<void> {
+  const name = args.name.trim()
+  if (name.length < 2) {
+    throw new Error('Display name must be at least 2 characters')
+  }
+  const taken = await ctx.db
+    .query('members')
+    .withIndex('by_group_and_name', (q) =>
+      q.eq('groupId', member.groupId).eq('name', name),
+    )
+    .first()
+  if (taken !== null && taken._id !== member._id) {
+    throw new Error('That display name is already taken in this group')
+  }
+}
+
+/** Owners rename members; members rename only themselves. */
+export const rename = mutation({
+  args: { memberId: v.id('members'), name: v.string() },
+  handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
     const member = await ctx.db.get(args.memberId)
     if (member === null) throw new Error('Member not found')
 
-    const access = await resolveGroupAccess(ctx, member.groupId, args.actor)
+    const access = await resolveGroupAccess(ctx, member.groupId, actor)
     const isSelf = access.member?._id === member._id
     if (!access.isOwner && !isSelf) {
       throw new Error('You can only rename yourself')
     }
     assertNotArchived(access)
 
+    await assertRenamable(ctx, args, member)
+
     const name = args.name.trim()
-    if (name.length < 2) {
-      throw new Error('Display name must be at least 2 characters')
-    }
-
-    const taken = await ctx.db
-      .query('members')
-      .withIndex('by_group_and_name', (q) =>
-        q.eq('groupId', member.groupId).eq('name', name),
-      )
-      .first()
-    if (taken !== null && taken._id !== member._id) {
-      throw new Error('That display name is already taken in this group')
-    }
-
     await ctx.db.patch(args.memberId, { name })
     await recordAudit(ctx, {
       groupId: member.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'member.rename',
       targetTable: 'members',
@@ -155,12 +212,13 @@ export const rename = mutation({
 
 /** Soft delete: `status = LEFT`, historical bills and settlements survive. */
 export const leave = mutation({
-  args: { memberId: v.id('members'), actor },
+  args: { memberId: v.id('members') },
   handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
     const member = await ctx.db.get(args.memberId)
     if (member === null) throw new Error('Member not found')
 
-    const access = await resolveGroupAccess(ctx, member.groupId, args.actor)
+    const access = await resolveGroupAccess(ctx, member.groupId, actor)
     const isSelf = access.member?._id === member._id
     if (!access.isOwner && !isSelf) {
       throw new Error('You can only leave the group yourself')
@@ -172,7 +230,7 @@ export const leave = mutation({
     await ctx.db.patch(args.memberId, { status: 'LEFT', leftAt: Date.now() })
     await recordAudit(ctx, {
       groupId: member.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'member.leave',
       targetTable: 'members',
@@ -183,12 +241,13 @@ export const leave = mutation({
 })
 
 export const remove = mutation({
-  args: { memberId: v.id('members'), actor },
+  args: { memberId: v.id('members') },
   handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
     const member = await ctx.db.get(args.memberId)
     if (member === null) throw new Error('Member not found')
 
-    const access = await resolveGroupAccess(ctx, member.groupId, args.actor)
+    const access = await resolveGroupAccess(ctx, member.groupId, actor)
     assertNotArchived(access)
     assertOwner(access, 'remove members')
 
@@ -197,7 +256,7 @@ export const remove = mutation({
     await ctx.db.patch(args.memberId, { status: 'LEFT', leftAt: Date.now() })
     await recordAudit(ctx, {
       groupId: member.groupId,
-      actorId: args.actor.ownerId,
+      actorId: actor.userId,
       actorType: 'OWNER',
       action: 'member.remove',
       targetTable: 'members',

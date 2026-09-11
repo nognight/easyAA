@@ -3,9 +3,14 @@ import { mutation, query } from './_generated/server'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import type { Id } from './_generated/dataModel'
 import { recordAudit } from './lib/audit'
-import { assertActive, assertNotArchived, resolveGroupAccess } from './lib/access'
+import {
+  assertActive,
+  assertNotArchived,
+  requireActor,
+  resolveGroupAccess,
+} from './lib/access'
 import { computeBalances, computeSettlement } from './lib/aa'
-import { actor, settlementStatus } from './lib/validators'
+import { settlementStatus } from './lib/validators'
 
 async function loadGroupState(
   ctx: QueryCtx | MutationCtx,
@@ -72,9 +77,10 @@ export const list = query({
  * a group never accumulates competing sets of transfers.
  */
 export const plan = mutation({
-  args: { groupId: v.id('groups'), actor },
+  args: { groupId: v.id('groups') },
   handler: async (ctx, args) => {
-    const access = await resolveGroupAccess(ctx, args.groupId, args.actor)
+    const actor = await requireActor(ctx)
+    const access = await resolveGroupAccess(ctx, args.groupId, actor)
     assertNotArchived(access)
     assertActive(access, 'generate a settlement plan')
 
@@ -105,7 +111,7 @@ export const plan = mutation({
 
     await recordAudit(ctx, {
       groupId: args.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'settlement.plan',
       targetTable: 'settlements',
@@ -118,12 +124,13 @@ export const plan = mutation({
 
 /** Marks one planned transfer as paid, keeping the row for history. */
 export const markSettled = mutation({
-  args: { settlementId: v.id('settlements'), actor },
+  args: { settlementId: v.id('settlements') },
   handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
     const settlement = await ctx.db.get(args.settlementId)
     if (settlement === null) throw new Error('Settlement not found')
 
-    const access = await resolveGroupAccess(ctx, settlement.groupId, args.actor)
+    const access = await resolveGroupAccess(ctx, settlement.groupId, actor)
     assertNotArchived(access)
     assertActive(access, 'update settlements')
 
@@ -132,7 +139,7 @@ export const markSettled = mutation({
     await ctx.db.patch(args.settlementId, { status: 'SETTLED' })
     await recordAudit(ctx, {
       groupId: settlement.groupId,
-      actorId: args.actor.ownerId ?? args.actor.memberId,
+      actorId: actor.userId,
       actorType: access.isOwner ? 'OWNER' : 'MEMBER',
       action: 'settlement.settle',
       targetTable: 'settlements',
