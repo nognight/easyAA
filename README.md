@@ -174,11 +174,19 @@ npm run test:e2e           # headless, both projects
 npm run test:e2e -- --project=mobile-chromium   # phones only
 npm run test:e2e -- e2e/bills.spec.ts           # a single file
 npm run test:e2e:ui        # watch mode with a locator picker
+npm run test:e2e:report    # open the last HTML report
 ```
 
 `playwright.config.ts` starts the Vite dev server itself (port `5173`, override
 with `E2E_PORT`); `E2E_BASE_URL` points the suite at an already running instance
 instead. Tests are independent and safe to run in parallel.
+
+### Reports
+
+Every run writes an HTML report to `playwright-report/` (view it with
+`npm run test:e2e:report`) and attaches a screenshot to **every** test, whether
+it passed or failed, so the report always shows the final UI state of each spec.
+Set `E2E_HEADED=1` (or pass `--headed` / `--ui`) to watch the browser locally.
 
 ### Layout
 

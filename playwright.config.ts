@@ -12,9 +12,21 @@ import { defineConfig, devices } from '@playwright/test'
  *
  * Two projects keep the responsive layout covered: `desktop-chromium` runs the
  * shared specs, `mobile-chromium` runs the phone-specific ones (`e2e/mobile`).
+ *
+ * Runs are headless by default. Set `E2E_HEADED=1` to launch a visible browser
+ * locally when debugging.
+ *
+ * Every run writes an HTML report to `playwright-report/` (open it with
+ * `npm run test:e2e:report`) and attaches a screenshot to each test, pass or
+ * fail, so the report shows the final UI state of every spec.
  */
 const PORT = Number(process.env.E2E_PORT ?? 5173)
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
+const HEADED =
+  process.env.E2E_HEADED === '1' ||
+  process.argv.includes('--headed') ||
+  process.argv.includes('--ui')
+const HEADLESS = !HEADED
 
 export default defineConfig({
   testDir: './e2e',
@@ -24,13 +36,13 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   timeout: 30_000,
   expect: { timeout: 10_000 },
-  reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never' }]]
-    : [['list']],
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: BASE_URL,
+    headless: HEADLESS,
+    // A screenshot is attached after every test, pass or fail.
     trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    screenshot: 'on',
     video: 'off',
   },
   projects: [
