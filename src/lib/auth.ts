@@ -16,16 +16,36 @@ export interface AuthState {
 
 const CONVEX_AUTH_MISSING = 'Convex Auth is not configured in this build'
 
+/** Auth state without a Convex deployment: everything stays demo-mode. */
+function useDemoAuth(): AuthState {
+  return {
+    ready: true,
+    authenticated: false,
+    enabled: false,
+    signIn: async () => {
+      throw new Error(CONVEX_AUTH_MISSING)
+    },
+    signOut: async () => {},
+  }
+}
+
 /**
  * Signed-in state for the whole app.
  *
  * `useConvexAuth` / `useAuthActions` require a `ConvexAuthProvider` ancestor,
- * so this hook is only called from components rendered inside it. Without a
- * `VITE_CONVEX_URL` there is no provider and the mock-data shell renders
- * instead — `ready: true`, `enabled: false`.
+ * so this hook reads the deployment URL — a build constant, identical on every
+ * render — and only then calls them. Hook order therefore never changes: the
+ * same functions are called in the same order for a given build. Without a
+ * `VITE_CONVEX_URL` there is no provider, so the mock-data shell gets the demo
+ * state instead — `ready: true`, `enabled: false`.
  */
 export function useAuth(): AuthState {
+  // biome-ignore lint/correctness/useHookAtTopLevel: convexAuthEnabled is a build constant, so the branch is fixed for a given bundle
+  if (!convexAuthEnabled) return useDemoAuth()
+
+  // biome-ignore lint/correctness/useHookAtTopLevel: convexAuthEnabled is a build constant, so hooks run in a fixed order for a given bundle
   const { isLoading, isAuthenticated } = useConvexAuth()
+  // biome-ignore lint/correctness/useHookAtTopLevel: convexAuthEnabled is a build constant, so hooks run in a fixed order for a given bundle
   const { signIn, signOut } = useAuthActions()
   return {
     ready: !isLoading,
@@ -37,19 +57,6 @@ export function useAuth(): AuthState {
     signOut: async () => {
       await signOut()
     },
-  }
-}
-
-/** Auth state without a Convex deployment: everything stays demo-mode. */
-export function useDemoAuth(): AuthState {
-  return {
-    ready: true,
-    authenticated: false,
-    enabled: false,
-    signIn: async () => {
-      throw new Error(CONVEX_AUTH_MISSING)
-    },
-    signOut: async () => {},
   }
 }
 

@@ -16,7 +16,8 @@ export function useMediaQuery(query: string): boolean {
 
   useEffect(() => {
     const mediaQueryList = window.matchMedia(query)
-    const handleChange = (event: MediaQueryListEvent) => setMatches(event.matches)
+    const handleChange = (event: MediaQueryListEvent) =>
+      setMatches(event.matches)
 
     setMatches(mediaQueryList.matches)
     mediaQueryList.addEventListener('change', handleChange)

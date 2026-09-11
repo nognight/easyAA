@@ -5,7 +5,9 @@ test.describe('Group dashboard', () => {
   test('shows the group header with invite code', async ({ page }) => {
     await goto(page, paths.dashboard)
 
-    await expect(page.getByRole('heading', { name: mock.group.name })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: mock.group.name }),
+    ).toBeVisible()
     await expect(page.getByText('ACTIVE', { exact: true })).toBeVisible()
     await expect(page.getByText(/Invite code/)).toBeVisible()
     await expect(page.getByText(mock.group.inviteCode)).toBeVisible()
@@ -34,7 +36,9 @@ test.describe('Group dashboard', () => {
     }
   })
 
-  test('lists net balances per member with sign and colour', async ({ page }) => {
+  test('lists net balances per member with sign and colour', async ({
+    page,
+  }) => {
     await goto(page, paths.dashboard)
 
     await expect(page.getByText('Net balances')).toBeVisible()

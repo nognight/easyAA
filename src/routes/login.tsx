@@ -1,6 +1,3 @@
-import { useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useForm } from '@tanstack/react-form'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -10,8 +7,11 @@ import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useForm } from '@tanstack/react-form'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
-import { convexAuthEnabled, useAuth, useDemoAuth } from '~/lib/auth'
+import { convexAuthEnabled, useAuth } from '~/lib/auth'
 
 export const Route = createFileRoute('/login')({
   component: LoginPage,
@@ -23,7 +23,7 @@ const DEMO_GROUP_ID = 'grp_1'
 function LoginPage() {
   const navigate = useNavigate()
   // Without a Convex deployment the page keeps working against mock data.
-  const auth = convexAuthEnabled ? useAuth() : useDemoAuth()
+  const auth = useAuth()
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn')
   const [error, setError] = useState<string | null>(null)
 
@@ -36,16 +36,24 @@ function LoginPage() {
       // Without a deployment the form is a demo: it validates and navigates,
       // but there is no session to create. `Demo form` says as much on screen.
       if (!convexAuthEnabled) {
-        await navigate({ to: '/group/$groupId', params: { groupId: DEMO_GROUP_ID } })
+        await navigate({
+          to: '/group/$groupId',
+          params: { groupId: DEMO_GROUP_ID },
+        })
         return
       }
       try {
         await auth.signIn('password', {
           email: value.email,
           password: value.password,
-          ...(isSignUp ? { name: value.name, flow: 'signUp' } : { flow: 'signIn' }),
+          ...(isSignUp
+            ? { name: value.name, flow: 'signUp' }
+            : { flow: 'signIn' }),
         })
-        await navigate({ to: '/group/$groupId', params: { groupId: DEMO_GROUP_ID } })
+        await navigate({
+          to: '/group/$groupId',
+          params: { groupId: DEMO_GROUP_ID },
+        })
       } catch (cause) {
         setError(readableError(cause))
       }
@@ -146,7 +154,9 @@ function LoginPage() {
                     label="Password"
                     type="password"
                     fullWidth
-                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    autoComplete={
+                      isSignUp ? 'new-password' : 'current-password'
+                    }
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -199,9 +209,7 @@ function LoginPage() {
               <Divider />
 
               <Typography variant="body2" color="text.secondary">
-                {isSignUp
-                  ? 'Already have an account?'
-                  : 'New to EasyAA?'}{' '}
+                {isSignUp ? 'Already have an account?' : 'New to EasyAA?'}{' '}
                 <Link
                   component="button"
                   type="button"

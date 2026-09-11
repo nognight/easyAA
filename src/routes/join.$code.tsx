@@ -1,5 +1,3 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useForm } from '@tanstack/react-form'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -7,6 +5,8 @@ import CardContent from '@mui/material/CardContent'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useForm } from '@tanstack/react-form'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 
 export const Route = createFileRoute('/join/$code')({
@@ -51,7 +51,11 @@ function JoinGroupPage() {
               <Typography variant="body2" color="text.secondary">
                 Invite code
               </Typography>
-              <Typography variant="h6" fontWeight={700} sx={{ wordBreak: 'break-all' }}>
+              <Typography
+                variant="h6"
+                fontWeight={700}
+                sx={{ wordBreak: 'break-all' }}
+              >
                 {code}
               </Typography>
             </Box>

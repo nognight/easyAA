@@ -21,7 +21,10 @@ test.describe('Mobile layout', () => {
     for (const screen of screens) {
       await goto(page, screen.path)
       const overflow = await horizontalOverflow(page)
-      expect(overflow, `${screen.name} overflows by ${overflow}px`).toBeLessThanOrEqual(0)
+      expect(
+        overflow,
+        `${screen.name} overflows by ${overflow}px`,
+      ).toBeLessThanOrEqual(0)
     }
   })
 
@@ -59,7 +62,9 @@ test.describe('Mobile layout', () => {
     await goto(page, paths.archive)
 
     // The table variant is hidden and the stacked cards carry the data instead.
-    const stacked = page.getByRole('paragraph').filter({ hasText: mock.bills[0].title })
+    const stacked = page
+      .getByRole('paragraph')
+      .filter({ hasText: mock.bills[0].title })
     await expect(stacked).toBeVisible()
     await expect(stacked.locator('..')).toContainText(mock.bills[0].amount)
 
@@ -77,7 +82,9 @@ test.describe('Mobile layout', () => {
     await page.getByLabel('Amount').fill('25')
     await page.getByRole('button', { name: 'Add expense' }).click()
 
-    await expect(page.getByRole('listitem').filter({ hasText: 'Taxi' })).toBeVisible()
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Taxi' }),
+    ).toBeVisible()
     await expect(page.getByText('Total $1,845.00')).toBeVisible()
   })
 })

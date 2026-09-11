@@ -1,11 +1,11 @@
-import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
+import QrCode2Icon from '@mui/icons-material/QrCode2'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
-import QrCode2Icon from '@mui/icons-material/QrCode2'
+import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
 import { LinkButton, LinkTab } from '~/components/RouterButton'
 import { mockGroup } from '~/data/mock'
 
@@ -29,7 +29,7 @@ function GroupLayout() {
   const activeIndex = tabs.reduce((match, tab, index) => {
     const resolved = tab.to.replace('$groupId', groupId)
     if (pathname === resolved) return index
-    if (tab.to.endsWith('$groupId') ) return match
+    if (tab.to.endsWith('$groupId')) return match
     return pathname.startsWith(resolved) ? index : match
   }, 0)
 
@@ -53,7 +53,10 @@ function GroupLayout() {
               alignItems="center"
               className="flex-wrap"
             >
-              <Typography variant="h2" sx={{ fontSize: 'clamp(1.1rem, 0.95rem + 1.6vw, 1.4rem)' }}>
+              <Typography
+                variant="h2"
+                sx={{ fontSize: 'clamp(1.1rem, 0.95rem + 1.6vw, 1.4rem)' }}
+              >
                 {mockGroup.name}
               </Typography>
               <Chip

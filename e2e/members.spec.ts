@@ -14,14 +14,20 @@ test.describe('Members', () => {
     }
   })
 
-  test('validates the display name before adding a member', async ({ page }) => {
+  test('validates the display name before adding a member', async ({
+    page,
+  }) => {
     await goto(page, paths.members)
 
     await fillField(page, 'Display name', 'X')
-    await expect(page.getByText('Name must be at least 2 characters')).toBeVisible()
+    await expect(
+      page.getByText('Name must be at least 2 characters'),
+    ).toBeVisible()
 
     await fillField(page, 'Display name', 'Erin')
-    await expect(page.getByText('Name must be at least 2 characters')).toBeHidden()
+    await expect(
+      page.getByText('Name must be at least 2 characters'),
+    ).toBeHidden()
     await expect(page.getByRole('button', { name: 'Add member' })).toBeEnabled()
   })
 

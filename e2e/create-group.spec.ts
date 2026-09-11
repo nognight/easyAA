@@ -2,7 +2,9 @@ import { expect, test } from './fixtures'
 import { fillField, goto, paths, selectOption } from './helpers'
 
 test.describe('Create group', () => {
-  test('rejects a group name shorter than three characters', async ({ page }) => {
+  test('rejects a group name shorter than three characters', async ({
+    page,
+  }) => {
     await goto(page, paths.createGroup)
 
     await fillField(page, 'Group name', 'AB')
@@ -27,7 +29,9 @@ test.describe('Create group', () => {
 
     await fillField(page, 'Group name', 'Ski Weekend 2026')
     await selectOption(page, 'Currency', 'EUR')
-    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveText(/EUR/)
+    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveText(
+      /EUR/,
+    )
 
     await page.getByRole('button', { name: 'Create group' }).click()
 

@@ -1,4 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import EventIcon from '@mui/icons-material/Event'
+import GroupIcon from '@mui/icons-material/Group'
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
+import SavingsIcon from '@mui/icons-material/Savings'
 import Avatar from '@mui/material/Avatar'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -9,10 +12,7 @@ import ListItemAvatar from '@mui/material/ListItemAvatar'
 import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
-import GroupIcon from '@mui/icons-material/Group'
-import SavingsIcon from '@mui/icons-material/Savings'
-import EventIcon from '@mui/icons-material/Event'
+import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { LinkButton } from '~/components/RouterButton'
 import { StatCard } from '~/components/StatCard'
@@ -91,7 +91,10 @@ function GroupDashboardPage() {
                 alignItems="center"
                 className="mb-2"
               >
-                <Typography variant="h6" sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}>
+                <Typography
+                  variant="h6"
+                  sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}
+                >
                   Recent expenses
                 </Typography>
                 <LinkButton
@@ -103,22 +106,30 @@ function GroupDashboardPage() {
                 </LinkButton>
               </Stack>
               <List disablePadding>
-                {mockBills.slice(-4).reverse().map((bill) => (
-                  <ListItem key={bill.id} disableGutters divider>
-                    <ListItemAvatar>
-                      <Avatar sx={{ bgcolor: 'primary.light', color: 'primary.dark' }}>
-                        {bill.title.charAt(0)}
-                      </Avatar>
-                    </ListItemAvatar>
-                    <ListItemText
-                      primary={bill.title}
-                      secondary={`${categoryLabels[bill.category]} · ${bill.billDate}`}
-                    />
-                    <Typography fontWeight={600}>
-                      {formatCurrency(bill.amount)}
-                    </Typography>
-                  </ListItem>
-                ))}
+                {mockBills
+                  .slice(-4)
+                  .reverse()
+                  .map((bill) => (
+                    <ListItem key={bill.id} disableGutters divider>
+                      <ListItemAvatar>
+                        <Avatar
+                          sx={{
+                            bgcolor: 'primary.light',
+                            color: 'primary.dark',
+                          }}
+                        >
+                          {bill.title.charAt(0)}
+                        </Avatar>
+                      </ListItemAvatar>
+                      <ListItemText
+                        primary={bill.title}
+                        secondary={`${categoryLabels[bill.category]} · ${bill.billDate}`}
+                      />
+                      <Typography fontWeight={600}>
+                        {formatCurrency(bill.amount)}
+                      </Typography>
+                    </ListItem>
+                  ))}
               </List>
             </CardContent>
           </Card>
@@ -154,7 +165,13 @@ function GroupDashboardPage() {
                     />
                     <Typography
                       fontWeight={700}
-                      color={balance.net > 0 ? 'success.main' : balance.net < 0 ? 'error.main' : 'text.secondary'}
+                      color={
+                        balance.net > 0
+                          ? 'success.main'
+                          : balance.net < 0
+                            ? 'error.main'
+                            : 'text.secondary'
+                      }
                     >
                       {balance.net > 0 ? '+' : ''}
                       {formatCurrency(balance.net)}

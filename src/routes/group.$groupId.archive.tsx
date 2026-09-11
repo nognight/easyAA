@@ -1,4 +1,3 @@
-import { createFileRoute } from '@tanstack/react-router'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
@@ -11,6 +10,7 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
+import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { categoryLabels, mockBills, mockMembers } from '~/data/mock'
 import { formatCurrency } from '~/lib/settlement'
@@ -31,8 +31,8 @@ function ArchivePage() {
       />
 
       <Alert severity="info" variant="outlined" className="mb-4">
-        The QR code still resolves, but opens the group in read-only mode. Adding
-        members and creating, editing or deleting expenses are disabled.
+        The QR code still resolves, but opens the group in read-only mode.
+        Adding members and creating, editing or deleting expenses are disabled.
       </Alert>
 
       <Card>

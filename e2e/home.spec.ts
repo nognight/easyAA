@@ -2,11 +2,15 @@ import { expect, test } from './fixtures'
 import { goto, mock, paths } from './helpers'
 
 test.describe('Home page', () => {
-  test('renders the hero, feature highlights and shell chrome', async ({ page }) => {
+  test('renders the hero, feature highlights and shell chrome', async ({
+    page,
+  }) => {
     await goto(page, paths.home)
 
     await expect(
-      page.getByRole('heading', { name: 'Group expense sharing, minus the spreadsheet' }),
+      page.getByRole('heading', {
+        name: 'Group expense sharing, minus the spreadsheet',
+      }),
     ).toBeVisible()
 
     for (const title of [
@@ -25,11 +29,15 @@ test.describe('Home page', () => {
     ).toBeVisible()
   })
 
-  test('shows demo data through the dashboard, charts and bill links', async ({ page }) => {
+  test('shows demo data through the dashboard, charts and bill links', async ({
+    page,
+  }) => {
     await goto(page, paths.home)
 
     await expect(page.getByRole('link', { name: 'Create group' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Open demo dashboard' })).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Open demo dashboard' }),
+    ).toBeVisible()
 
     await page.getByRole('link', { name: 'Open demo dashboard' }).click()
     await expect(page).toHaveURL(new RegExp(`${paths.dashboard}$`))
@@ -42,16 +50,24 @@ test.describe('Home page', () => {
     await page.getByRole('link', { name: 'Create group' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${paths.createGroup}$`))
-    await expect(page.getByRole('heading', { name: 'Create group' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Create group' }),
+    ).toBeVisible()
   })
 
-  test('navigates to the join page from the demo invite button', async ({ page }) => {
+  test('navigates to the join page from the demo invite button', async ({
+    page,
+  }) => {
     await goto(page, paths.home)
 
     await page.getByRole('link', { name: 'Join demo group' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${paths.join}$`))
-    await expect(page.getByRole('heading', { name: 'Join group' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: mock.group.inviteCode })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Join group' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: mock.group.inviteCode }),
+    ).toBeVisible()
   })
 })

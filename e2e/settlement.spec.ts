@@ -5,7 +5,9 @@ test.describe('Settlement', () => {
   test('shows the equal-split summary', async ({ page }) => {
     await goto(page, paths.settlement)
 
-    await expect(page.getByRole('heading', { name: 'Settlement' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Settlement' }),
+    ).toBeVisible()
     await expect(
       page.getByText(`Equal split across 4 members · total ${mock.total}`),
     ).toBeVisible()
@@ -19,7 +21,9 @@ test.describe('Settlement', () => {
 
     const headers = table.locator('thead th')
     await expect(headers).toHaveCount(4)
-    await expect(table.getByRole('columnheader', { name: 'Member' })).toBeVisible()
+    await expect(
+      table.getByRole('columnheader', { name: 'Member' }),
+    ).toBeVisible()
     await expect(table.getByRole('columnheader', { name: 'Net' })).toBeVisible()
 
     for (const [name, net] of Object.entries(mock.balances)) {
@@ -62,7 +66,11 @@ test.describe('Settlement', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByRole('dialog').getByRole('table')).toBeVisible()
 
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Close' })
+      .last()
+      .click()
     await expect(page.getByRole('dialog')).toBeHidden()
   })
 })

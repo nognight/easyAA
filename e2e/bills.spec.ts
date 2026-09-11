@@ -9,7 +9,10 @@ test.describe('Expenses', () => {
     await expect(page.getByText(`Total ${mock.total}`)).toBeVisible()
 
     for (const bill of mock.bills) {
-      const row = page.getByRole('listitem').filter({ hasText: bill.title }).first()
+      const row = page
+        .getByRole('listitem')
+        .filter({ hasText: bill.title })
+        .first()
       await expect(row).toContainText(bill.amount)
       await expect(row).toContainText(bill.category)
       await expect(row).toContainText(bill.payer)
@@ -20,7 +23,9 @@ test.describe('Expenses', () => {
     await goto(page, paths.bills)
 
     await fillField(page, 'Title', 'A')
-    await expect(page.getByText('Title must be at least 2 characters')).toBeVisible()
+    await expect(
+      page.getByText('Title must be at least 2 characters'),
+    ).toBeVisible()
 
     await fillField(page, 'Amount', '0')
     await expect(page.getByText('Amount must be greater than 0')).toBeVisible()
@@ -29,7 +34,9 @@ test.describe('Expenses', () => {
     await expect(page.getByText('Amount must be greater than 0')).toBeVisible()
   })
 
-  test('adds an expense, updates the total and shows a confirmation', async ({ page }) => {
+  test('adds an expense, updates the total and shows a confirmation', async ({
+    page,
+  }) => {
     await goto(page, paths.bills)
 
     await expect(page.getByRole('listitem')).toHaveCount(mock.bills.length)
@@ -42,12 +49,12 @@ test.describe('Expenses', () => {
     await page.getByRole('button', { name: 'Add expense' }).click()
 
     await expect(page.getByText('Added “Coffee run”.')).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Coffee run' })).toContainText(
-      '$12.50',
-    )
-    await expect(page.getByRole('listitem').filter({ hasText: 'Coffee run' })).toContainText(
-      'Carol',
-    )
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Coffee run' }),
+    ).toContainText('$12.50')
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Coffee run' }),
+    ).toContainText('Carol')
     await expect(page.getByRole('listitem')).toHaveCount(mock.bills.length + 1)
 
     // Total = 1,820.00 + 12.50
@@ -73,7 +80,9 @@ test.describe('Expenses', () => {
   test('deletes a bill and recalculates the total', async ({ page }) => {
     await goto(page, paths.bills)
 
-    await page.getByRole('button', { name: 'Delete expense Airport transfer' }).click()
+    await page
+      .getByRole('button', { name: 'Delete expense Airport transfer' })
+      .click()
 
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Airport transfer' }),

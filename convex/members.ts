@@ -1,8 +1,7 @@
 import { v } from 'convex/values'
-import { mutation, query } from './_generated/server'
-import type { MutationCtx } from './_generated/server'
 import type { Doc, Id } from './_generated/dataModel'
-import { recordAudit } from './lib/audit'
+import type { MutationCtx } from './_generated/server'
+import { mutation, query } from './_generated/server'
 import {
   assertActive,
   assertNotArchived,
@@ -10,6 +9,7 @@ import {
   requireActor,
   resolveGroupAccess,
 } from './lib/access'
+import { recordAudit } from './lib/audit'
 import { memberStatus } from './lib/validators'
 
 /**
@@ -117,11 +117,12 @@ export const list = query({
     activeOnly: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    if (args.status !== undefined) {
+    const { status } = args
+    if (status !== undefined) {
       return await ctx.db
         .query('members')
         .withIndex('by_group_and_status', (q) =>
-          q.eq('groupId', args.groupId).eq('status', args.status!),
+          q.eq('groupId', args.groupId).eq('status', status),
         )
         .collect()
     }

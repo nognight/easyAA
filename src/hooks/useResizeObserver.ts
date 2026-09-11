@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
 
 /**
  * Reports the content-box width of an element and keeps it in sync with

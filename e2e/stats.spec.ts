@@ -15,9 +15,15 @@ test.describe('Analytics', () => {
   test('renders the pie, line and bar charts', async ({ page }) => {
     await goto(page, paths.stats)
 
-    await expect(page.getByRole('heading', { name: 'Category breakdown' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Daily expense trend' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Member contribution' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Category breakdown' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Daily expense trend' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Member contribution' }),
+    ).toBeVisible()
 
     // MUI X charts draw into a sized SVG surface.
     const surfaces = page.locator('svg.MuiChartsSurface-root')
@@ -32,11 +38,20 @@ test.describe('Analytics', () => {
   test('labels every category and member', async ({ page }) => {
     await goto(page, paths.stats)
 
-    for (const category of ['Transportation', 'Accommodation', 'Food & Drinks', 'Tickets']) {
-      await expect(page.getByText(category, { exact: true }).first()).toBeVisible()
+    for (const category of [
+      'Transportation',
+      'Accommodation',
+      'Food & Drinks',
+      'Tickets',
+    ]) {
+      await expect(
+        page.getByText(category, { exact: true }).first(),
+      ).toBeVisible()
     }
     for (const member of mock.members) {
-      await expect(page.getByText(member, { exact: true }).first()).toBeVisible()
+      await expect(
+        page.getByText(member, { exact: true }).first(),
+      ).toBeVisible()
     }
   })
 })

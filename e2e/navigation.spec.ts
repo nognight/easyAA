@@ -6,8 +6,17 @@ test.describe('App shell navigation', () => {
     await goto(page, paths.home)
 
     const nav = page.getByRole('banner')
-    for (const label of ['Home', 'Group', 'Bills', 'Stats', 'Settlement', 'Members']) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+    for (const label of [
+      'Home',
+      'Group',
+      'Bills',
+      'Stats',
+      'Settlement',
+      'Members',
+    ]) {
+      await expect(
+        nav.getByRole('link', { name: label, exact: true }),
+      ).toBeVisible()
     }
   })
 
@@ -24,17 +33,23 @@ test.describe('App shell navigation', () => {
     for (const entry of cases) {
       await page.getByRole('tab', { name: entry.label }).click()
       await expect(page).toHaveURL(new RegExp(`${entry.path}$`))
-      await expect(page.getByRole('heading', { name: entry.heading })).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: entry.heading }),
+      ).toBeVisible()
     }
   })
 
-  test('navigates through the group tabs including the archive', async ({ page }) => {
+  test('navigates through the group tabs including the archive', async ({
+    page,
+  }) => {
     await goto(page, paths.dashboard)
 
     await page.getByRole('tab', { name: 'Archive' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${paths.archive}$`))
-    await expect(page.getByRole('heading', { name: 'Archived view' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Archived view' }),
+    ).toBeVisible()
   })
 
   test('marks the active section on the group tabs', async ({ page }) => {
@@ -50,7 +65,9 @@ test.describe('App shell navigation', () => {
     )
   })
 
-  test('keeps the group invite code reachable from every screen', async ({ page }) => {
+  test('keeps the group invite code reachable from every screen', async ({
+    page,
+  }) => {
     await goto(page, paths.settlement)
 
     await expect(page.getByText(mock.group.inviteCode)).toBeVisible()

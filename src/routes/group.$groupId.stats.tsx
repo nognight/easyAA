@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Grid from '@mui/material/Grid'
@@ -8,10 +6,17 @@ import Typography from '@mui/material/Typography'
 import { BarChart } from '@mui/x-charts/BarChart'
 import { LineChart } from '@mui/x-charts/LineChart'
 import { PieChart } from '@mui/x-charts/PieChart'
+import { createFileRoute } from '@tanstack/react-router'
+import { useMemo } from 'react'
 import { PageHeader } from '~/components/PageHeader'
 import { ResponsiveChart } from '~/components/ResponsiveChart'
 import { StatCard } from '~/components/StatCard'
-import { categoryColors, categoryLabels, mockBills, mockMembers } from '~/data/mock'
+import {
+  categoryColors,
+  categoryLabels,
+  mockBills,
+  mockMembers,
+} from '~/data/mock'
 import { computeBalances, formatCurrency } from '~/lib/settlement'
 import type { BillCategory } from '~/lib/types'
 
@@ -74,10 +79,16 @@ function StatsPage() {
           <StatCard label="Bills" value={String(mockBills.length)} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard label="Average per person" value={formatCurrency(perPerson)} />
+          <StatCard
+            label="Average per person"
+            value={formatCurrency(perPerson)}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard label="Spending days" value={String(data.trendDates.length)} />
+          <StatCard
+            label="Spending days"
+            value={String(data.trendDates.length)}
+          />
         </Grid>
       </Grid>
 
@@ -147,9 +158,7 @@ function StatsPage() {
                 spacing={1}
                 className="mb-2 flex-wrap"
               >
-                <Typography variant="h6">
-                  Member contribution
-                </Typography>
+                <Typography variant="h6">Member contribution</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Amount paid per member
                 </Typography>

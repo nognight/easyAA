@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import CloseIcon from '@mui/icons-material/Close'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -10,6 +11,7 @@ import DialogTitle from '@mui/material/DialogTitle'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
+import { useTheme } from '@mui/material/styles'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -18,13 +20,15 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { useTheme } from '@mui/material/styles'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
-import CloseIcon from '@mui/icons-material/Close'
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
 import { mockBills, mockMembers } from '~/data/mock'
-import { computeBalances, computeSettlement, formatCurrency } from '~/lib/settlement'
+import {
+  computeBalances,
+  computeSettlement,
+  formatCurrency,
+} from '~/lib/settlement'
 
 export const Route = createFileRoute('/group/$groupId/settlement')({
   component: SettlementPage,
@@ -60,8 +64,12 @@ function SettlementPage() {
           {balances.map((balance) => (
             <TableRow key={balance.memberId}>
               <TableCell>{balance.name}</TableCell>
-              <TableCell align="right">{formatCurrency(balance.paid)}</TableCell>
-              <TableCell align="right">{formatCurrency(balance.share)}</TableCell>
+              <TableCell align="right">
+                {formatCurrency(balance.paid)}
+              </TableCell>
+              <TableCell align="right">
+                {formatCurrency(balance.share)}
+              </TableCell>
               <TableCell
                 align="right"
                 sx={{
@@ -94,7 +102,10 @@ function SettlementPage() {
       <Grid container spacing={{ xs: 1.5, sm: 2 }}>
         {/* The balances table is wide by nature; on phones it moves behind a
             dialog so the transfer list (the primary action) stays above the fold. */}
-        <Grid size={{ xs: 12, md: 6 }} sx={{ display: { xs: 'none', md: 'block' } }}>
+        <Grid
+          size={{ xs: 12, md: 6 }}
+          sx={{ display: { xs: 'none', md: 'block' } }}
+        >
           <Card className="h-full">
             <CardContent>
               <Typography variant="h6" className="mb-3">
@@ -111,7 +122,11 @@ function SettlementPage() {
               <Typography variant="h6" className="mb-1">
                 Optimized transfers
               </Typography>
-              <Typography variant="body2" color="text.secondary" className="mb-3">
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                className="mb-3"
+              >
                 {transfers.length} transfer{transfers.length === 1 ? '' : 's'} —
                 the fewest needed to settle all balances.
               </Typography>
@@ -178,7 +193,9 @@ function SettlementPage() {
             <CloseIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ px: { xs: 1, sm: 3 } }}>{balanceRows}</DialogContent>
+        <DialogContent sx={{ px: { xs: 1, sm: 3 } }}>
+          {balanceRows}
+        </DialogContent>
         <DialogActions>
           <Button onClick={() => setDetailsOpen(false)}>Close</Button>
         </DialogActions>

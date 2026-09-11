@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 
 interface PageHeaderProps {
   title: string
@@ -21,7 +21,10 @@ export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
       <Box className="min-w-0">
         <Typography
           variant="h1"
-          sx={{ fontSize: 'clamp(1.35rem, 1rem + 2.4vw, 1.75rem)', fontWeight: 700 }}
+          sx={{
+            fontSize: 'clamp(1.35rem, 1rem + 2.4vw, 1.75rem)',
+            fontWeight: 700,
+          }}
         >
           {title}
         </Typography>
@@ -34,7 +37,13 @@ export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
       {action ? (
         // Stretch actions on phones so full-width buttons stay thumb friendly,
         // shrink to content from `sm` upwards.
-        <Box sx={{ display: 'flex', alignItems: 'center', '& > *': { maxWidth: '100%' } }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            '& > *': { maxWidth: '100%' },
+          }}
+        >
           {action}
         </Box>
       ) : null}

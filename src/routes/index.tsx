@@ -1,14 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router'
+import CalculateIcon from '@mui/icons-material/Calculate'
+import GroupAddIcon from '@mui/icons-material/GroupAdd'
+import InsightsIcon from '@mui/icons-material/Insights'
+import QrCode2Icon from '@mui/icons-material/QrCode2'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import GroupAddIcon from '@mui/icons-material/GroupAdd'
-import QrCode2Icon from '@mui/icons-material/QrCode2'
-import CalculateIcon from '@mui/icons-material/Calculate'
-import InsightsIcon from '@mui/icons-material/Insights'
+import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { LinkButton } from '~/components/RouterButton'
 
@@ -51,10 +51,7 @@ function HomePage() {
         subtitle="Create a group, share the QR code, and let EasyAA handle the AA math."
         action={
           <Stack direction="row" spacing={1} rowGap={1} flexWrap="wrap">
-            <LinkButton
-              to="/group/create"
-              variant="contained"
-            >
+            <LinkButton to="/group/create" variant="contained">
               Create group
             </LinkButton>
             <LinkButton
@@ -75,7 +72,10 @@ function HomePage() {
               <CardContent>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   {item.icon}
-                  <Typography variant="h6" sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}>
+                  <Typography
+                    variant="h6"
+                    sx={{ fontSize: 'clamp(1rem, 0.95rem + 0.6vw, 1.25rem)' }}
+                  >
                     {item.title}
                   </Typography>
                 </Stack>
@@ -99,16 +99,10 @@ function HomePage() {
         <LinkButton to="/group/grp_1" variant="text">
           Open demo dashboard
         </LinkButton>
-        <LinkButton
-          to="/group/grp_1/stats"
-          variant="text"
-        >
+        <LinkButton to="/group/grp_1/stats" variant="text">
           View charts
         </LinkButton>
-        <LinkButton
-          to="/group/grp_1/bills"
-          variant="text"
-        >
+        <LinkButton to="/group/grp_1/bills" variant="text">
           Add an expense
         </LinkButton>
       </Box>

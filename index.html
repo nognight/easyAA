@@ -25,20 +25,21 @@
       localStorage `mui-mode`) — no flash of the wrong theme.
     -->
     <script>
-      (function () {
+      ;(() => {
+        let dark = window.matchMedia('(prefers-color-scheme: dark)').matches
         try {
-          var mode = localStorage.getItem('mui-mode') || 'system'
-          var dark =
+          const mode = localStorage.getItem('mui-mode') || 'system'
+          dark =
             mode === 'dark' ||
             (mode === 'system' &&
               window.matchMedia('(prefers-color-scheme: dark)').matches)
-          document.documentElement.setAttribute(
-            'data-mui-color-scheme',
-            dark ? 'dark' : 'light',
-          )
-        } catch (error) {
-          /* private mode / disabled storage — fall back to the light scheme */
+        } catch {
+          /* private mode / disabled storage — keep the OS preference above */
         }
+        document.documentElement.setAttribute(
+          'data-mui-color-scheme',
+          dark ? 'dark' : 'light',
+        )
       })()
     </script>
     <meta
