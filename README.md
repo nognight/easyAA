@@ -59,6 +59,29 @@ injected, so it never fights MUI's baseline styles.
   active scheme — `theme.vars.palette.*` is used where a value is needed at
   build time.
 
+#### Brand colours
+
+The brand palette is built from two spec colours, each pinned to its 500 tone:
+
+- **primary** `#4caf50` (green 500);
+- **secondary** `#ffea00` (yellow 500).
+
+| Tone | Primary | Secondary |
+| --- | --- | --- |
+| 50 | `#edf8f0` | — |
+| 100 | `#ceedd9` | `#fffbcc` |
+| 500 | `#4caf50` | `#ffea00` |
+| 600 | `#248f47` | `#ebd700` |
+| 700 | `#1b7439` | `#ad9f00` |
+
+The 500 tones are brand colours, not text colours: yellow 500 sits at 1.2:1 on
+white, and green 500 only reaches 2.8:1. Surfaces that carry text therefore use
+darker tones (`primary.dark` = 700, `secondary.dark` = 700), and the chart
+series pick tones that stay visible in both schemes. The dark palette lifts the
+brand hue until it clears 4.5:1 on `background.paper`. Tailwind mirrors the
+primary ramp as `--color-brand-*` in `src/index.css`, and `public/favicon.svg`
+uses the same greens and yellow.
+
 Navigation is shared through two tiny adapters in `src/components/RouterButton.tsx`
 (`LinkButton`, `LinkTab`): MUI's polymorphic `component` prop clashes with
 TanStack Router's typed `to`/`params`, so they are resolved via the router's

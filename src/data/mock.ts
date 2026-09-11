@@ -125,8 +125,9 @@ export const categoryLabels: Record<Bill['category'], string> = {
 }
 
 export const categoryColors: Record<Bill['category'], string> = {
-  TRANSPORTATION: '#4f7cff',
-  ACCOMMODATION: '#12b981',
+  // Brand greens first, then hues that stay distinguishable from them.
+  TRANSPORTATION: '#4caf50',
+  ACCOMMODATION: '#1b7439',
   FOOD: '#f59e0b',
   TICKETS: '#a855f7',
   MISC: '#94a3b8',

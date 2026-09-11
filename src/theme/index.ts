@@ -34,8 +34,16 @@ export const theme = createTheme({
     light: {
       palette: {
         mode: 'light',
-        primary: { main: '#4f7cff', dark: '#2f4fb4', light: '#d9e5ff' },
-        secondary: { main: '#12b981' },
+        // Brand greens, tone 500 of the seed below pinned to the spec colour
+        // (`primary` #4caf50, material-green 500). `dark` is the 700 tone so
+        // white button labels keep >= 5.8:1 contrast, and `light` is the 100
+        // tone used as a tinted surface.
+        primary: { main: '#4caf50', light: '#ceedd9', dark: '#1b7439' },
+        // Brand yellow (spec `secondary` #ffea00, yellow 500). Its 500 tone is
+        // too bright for text or to sit on a light surface, so every use that
+        // needs contrast (buttons, chips, chart series) takes `dark` (the 700
+        // tone) instead.
+        secondary: { main: '#ffea00', light: '#fffbcc', dark: '#ad9f00' },
         background: { default: '#f6f7fb', paper: '#ffffff' },
         divider: '#e6e8f0',
       },
@@ -44,10 +52,15 @@ export const theme = createTheme({
       palette: {
         mode: 'dark',
         // Brand colours lifted for contrast on dark surfaces; `light` / `dark`
-        // stay contrasted pairs because they are used as chip-like avatar
-        // foreground / background combinations.
-        primary: { main: '#8ea8ff', light: '#243056', dark: '#c3d1ff' },
-        secondary: { main: '#34d399' },
+        // are reshuffled into contrasted pairs because they are used as
+        // chip-like avatar foreground / background combinations: `light` stays
+        // a mid tone, `dark` becomes the pale foreground (same convention as
+        // the previous palette, where `dark` held the brightest value).
+        // `main` keeps the brand hue but is lightened enough to clear 4.5:1 on
+        // both dark surfaces.
+        primary: { main: '#51cd7a', light: '#19602f', dark: '#b9e8c6' },
+        // Yellow 500 already clears 15:1 on the dark background.
+        secondary: { main: '#ffea00', light: '#3f3a00', dark: '#fff3a3' },
         background: { default: '#0b0f16', paper: '#151c27' },
         divider: 'rgba(148, 163, 184, 0.24)',
       },
