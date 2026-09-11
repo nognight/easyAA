@@ -137,7 +137,10 @@ function StatsPage() {
                         data: data.trendValues,
                         label: 'Spend per day',
                         area: true,
-                        color: '#4f7cff',
+                        // Brand primary. #4caf50 reads on both the light and
+                        // the dark background (>= 2.7:1), so one value is
+                        // enough for both schemes.
+                        color: '#4caf50',
                         valueFormatter: (value) => formatCurrency(value ?? 0),
                       },
                     ]}
@@ -173,7 +176,10 @@ function StatsPage() {
                       {
                         data: data.memberPaid,
                         label: 'Paid',
-                        color: '#12b981',
+                        // Brand secondary (yellow 500) is only legible on dark
+                        // surfaces, so the series uses the 600 tone, which
+                        // stays visible in both schemes.
+                        color: '#ebd700',
                         valueFormatter: (value) => formatCurrency(value ?? 0),
                       },
                     ]}
