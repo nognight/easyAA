@@ -28,6 +28,7 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 | Forms | TanStack Form |
 | UI components | Material-UI (MUI v7) |
 | Styling utilities | Tailwind CSS v4 |
+| Lint / format / static analysis | Biome |
 | Backend / DB | Convex |
 | Authentication | Convex Auth |
 | Hosting | Vercel |
@@ -85,7 +86,9 @@ npm run dev     # start the dev server on http://localhost:5173
 | `npm run generate:routes` | Regenerate `src/routeTree.gen.ts` (run automatically before `build`) |
 | `npm run build` | Generate the route tree, type-check (`tsc -b`), then produce a production bundle in `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm run lint` | Run oxlint |
+| `npm run lint` | Run the Biome check (lint + format + import order), read-only |
+| `npm run lint:fix` | Same check with Biome's safe fixes applied |
+| `npm run format` | Format every file with Biome |
 | `npm run test:e2e` | Run the Playwright UI test suite (boots the dev server) |
 | `npm run test:e2e:ui` | Same suite in Playwright's interactive UI mode |
 | `npm run test:e2e:report` | Open the HTML report of the last run |
@@ -157,6 +160,39 @@ Both are covered by the demo dataset in `src/data/mock.ts`:
   (`net = paid - total / memberCount`).
 - `computeSettlement(balances)` — greedily matches the largest debtor with the
   largest creditor, producing the fewest possible transfers in `O(n log n)`.
+
+## Linting, formatting and static analysis (Biome)
+
+[Biome](https://biomejs.dev) is the single tool for formatting, linting and the
+static analysis of this repository — it replaces the previous `oxlint` setup and
+runs on the app, the Convex functions, the Playwright specs and the build
+scripts.
+
+```bash
+npm run lint        # biome check — lint + format + import order, fails on drift
+npm run lint:fix    # biome check --write — apply the safe fixes
+npm run format      # biome format --write — formatting only
+```
+
+`biome.json` holds the whole configuration:
+
+- **Formatting** matches the code the repository already shipped: two-space
+  indentation, single quotes, no semicolons, trailing commas everywhere and an
+  80-column line width.
+- **Linter** runs Biome's `recommended` preset. The `correctness` group is what
+  makes it useful as static analysis: unused variables and imports, hooks called
+  conditionally or with a wrong dependency list, `any` leaks, unreachable code.
+- **Import order** is handled by the `organizeImports` assist.
+- **Generated code is skipped**: `convex/_generated/**` and
+  `src/routeTree.gen.ts` are produced by `npx convex dev` and the router plugin,
+  so they are excluded rather than reformatted.
+- **Tailwind v4 is understood**: the CSS parser enables `tailwindDirectives`, so
+  `src/index.css` (`@theme`, `@import 'tailwindcss'`) is parsed and formatted
+  instead of being skipped.
+
+TypeScript still does the type checking (`tsc -b` and `tsc -p
+convex/tsconfig.json` in `npm run build`); Biome covers the syntax, style and
+React-rule layer that `tsc` does not.
 
 ## UI Tests (Playwright)
 
@@ -234,7 +270,8 @@ cards) actually appears.
 ### Continuous integration
 
 `.cnb.yml` runs `install → lint → build → e2e` on `main` pushes and on pull
-requests. The job uses the official Playwright image, whose version tag matches
+requests. The `lint` stage is `biome check`, so a formatting drift, a lint
+error or an unsorted import block fails the pipeline before the build starts. The job uses the official Playwright image, whose version tag matches
 `@playwright/test` in `package.json` (bump both together), so Chromium and its
 system libraries come with the runner and no `apt-get` runs in CI. The suite is
 what makes the check meaningful: a broken layout, a lost validation message or a

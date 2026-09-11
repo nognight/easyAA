@@ -26,9 +26,7 @@ export interface GroupAccess {
 }
 
 /** Reads the signed-in user from the session; `null` when signed out. */
-export async function getActor(
-  ctx: QueryCtx | MutationCtx,
-): Promise<Actor> {
+export async function getActor(ctx: QueryCtx | MutationCtx): Promise<Actor> {
   return { userId: await getAuthUserId(ctx) }
 }
 
@@ -71,11 +69,12 @@ export async function resolveGroupAccess(
   const isOwner = actor.userId !== null && actor.userId === group.ownerId
 
   let member: Doc<'members'> | null = null
-  if (actor.userId !== null) {
+  const { userId } = actor
+  if (userId !== null) {
     member = await ctx.db
       .query('members')
       .withIndex('by_group_and_user', (q) =>
-        q.eq('groupId', groupId).eq('userId', actor.userId!),
+        q.eq('groupId', groupId).eq('userId', userId),
       )
       .first()
   }

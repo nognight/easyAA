@@ -7,14 +7,16 @@
     "dev": "vite",
     "generate:routes": "node scripts/generate-routes.mjs",
     "build": "npm run generate:routes && tsc -b && tsc -p convex/tsconfig.json && vite build",
-    "lint": "oxlint",
     "preview": "vite preview",
-    "convex:dev": "convex dev",
-    "convex:deploy": "convex deploy",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "format": "biome format --write",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
-    "test:e2e:install": "playwright install --with-deps chromium"
+    "test:e2e:install": "playwright install --with-deps chromium",
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.95",
@@ -32,6 +34,7 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.5.13",
     "@playwright/test": "^1.55.0",
     "@tailwindcss/vite": "^4.1.14",
     "@tanstack/router-generator": "^1.167.35",
@@ -40,7 +43,6 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",
-    "oxlint": "^1.79.0",
     "tailwindcss": "^4.1.14",
     "typescript": "~6.0.2",
     "vite": "^8.2.2"

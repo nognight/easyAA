@@ -1,6 +1,6 @@
+import type { Infer } from 'convex/values'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
-import type { Infer } from 'convex/values'
 import type { actorType } from './validators'
 
 export type ActorType = Infer<typeof actorType>

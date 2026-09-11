@@ -13,7 +13,9 @@ import type { DataModel } from './_generated/dataModel'
 const password = Password<DataModel>({
   id: 'password',
   profile: (params) => {
-    const email = String(params.email ?? '').trim().toLowerCase()
+    const email = String(params.email ?? '')
+      .trim()
+      .toLowerCase()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       throw new Error('Enter a valid email address')
     }

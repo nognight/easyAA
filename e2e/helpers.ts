@@ -1,17 +1,47 @@
-import { expect } from './fixtures'
 import type { Page } from '@playwright/test'
+import { expect } from './fixtures'
 
 /** Demo dataset from `src/data/mock.ts`, used to assert rendered values. */
 export const mock = {
   group: { name: 'Iceland Trip 2026', inviteCode: 'ABC123', groupId: 'grp_1' },
   members: ['Alice', 'Bob', 'Carol', 'Dave'],
   bills: [
-    { title: 'Airport transfer', amount: '$120.00', category: 'Transportation', payer: 'Alice' },
-    { title: 'Guesthouse 3 nights', amount: '$960.00', category: 'Accommodation', payer: 'Bob' },
-    { title: 'Groceries', amount: '$86.40', category: 'Food & Drinks', payer: 'Carol' },
-    { title: 'Blue Lagoon tickets', amount: '$300.00', category: 'Tickets', payer: 'Alice' },
-    { title: 'Rental car fuel', amount: '$143.60', category: 'Transportation', payer: 'Dave' },
-    { title: 'Group dinner', amount: '$210.00', category: 'Food & Drinks', payer: 'Bob' },
+    {
+      title: 'Airport transfer',
+      amount: '$120.00',
+      category: 'Transportation',
+      payer: 'Alice',
+    },
+    {
+      title: 'Guesthouse 3 nights',
+      amount: '$960.00',
+      category: 'Accommodation',
+      payer: 'Bob',
+    },
+    {
+      title: 'Groceries',
+      amount: '$86.40',
+      category: 'Food & Drinks',
+      payer: 'Carol',
+    },
+    {
+      title: 'Blue Lagoon tickets',
+      amount: '$300.00',
+      category: 'Tickets',
+      payer: 'Alice',
+    },
+    {
+      title: 'Rental car fuel',
+      amount: '$143.60',
+      category: 'Transportation',
+      payer: 'Dave',
+    },
+    {
+      title: 'Group dinner',
+      amount: '$210.00',
+      category: 'Food & Drinks',
+      payer: 'Bob',
+    },
   ],
   total: '$1,820.00',
   totalBills: 6,

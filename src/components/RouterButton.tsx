@@ -1,7 +1,7 @@
-import type { ComponentProps, ComponentType } from 'react'
-import { useLinkProps } from '@tanstack/react-router'
 import Button from '@mui/material/Button'
 import Tab from '@mui/material/Tab'
+import { useLinkProps } from '@tanstack/react-router'
+import type { ComponentProps, ComponentType } from 'react'
 
 /**
  * MUI + TanStack Router integration helpers.
@@ -27,11 +27,7 @@ export function LinkButton({ to, params, ...props }: LinkButtonProps) {
   }
 
   return (
-    <Button
-      {...props}
-      href={anchorProps.href}
-      onClick={anchorProps.onClick}
-    />
+    <Button {...props} href={anchorProps.href} onClick={anchorProps.onClick} />
   )
 }
 

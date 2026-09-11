@@ -27,7 +27,9 @@ test.describe('Login', () => {
     ).toBeHidden()
   })
 
-  test('keeps the submit button disabled while the form is invalid', async ({ page }) => {
+  test('keeps the submit button disabled while the form is invalid', async ({
+    page,
+  }) => {
     await goto(page, paths.login)
 
     const submit = page.getByRole('button', { name: 'Sign in' })
@@ -69,9 +71,13 @@ test.describe('Login', () => {
 
     await page.getByRole('button', { name: 'Create an account' }).click()
 
-    await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Create an account' }),
+    ).toBeVisible()
     await expect(page.getByLabel('Name')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Create account' }),
+    ).toBeVisible()
 
     await page.getByRole('button', { name: 'Sign in' }).click()
 
@@ -85,9 +91,13 @@ test.describe('Login', () => {
     await page.getByRole('button', { name: 'Create an account' }).click()
     await fillField(page, 'Name', 'A')
 
-    await expect(page.getByText('Name must be at least 2 characters')).toBeVisible()
+    await expect(
+      page.getByText('Name must be at least 2 characters'),
+    ).toBeVisible()
 
     await fillField(page, 'Name', 'Alice')
-    await expect(page.getByText('Name must be at least 2 characters')).toBeHidden()
+    await expect(
+      page.getByText('Name must be at least 2 characters'),
+    ).toBeHidden()
   })
 })

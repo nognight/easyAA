@@ -1,15 +1,15 @@
 import { v } from 'convex/values'
-import { mutation, query } from './_generated/server'
-import type { MutationCtx, QueryCtx } from './_generated/server'
 import type { Id } from './_generated/dataModel'
-import { recordAudit } from './lib/audit'
+import type { MutationCtx, QueryCtx } from './_generated/server'
+import { mutation, query } from './_generated/server'
+import { computeBalances, computeSettlement } from './lib/aa'
 import {
   assertActive,
   assertNotArchived,
   requireActor,
   resolveGroupAccess,
 } from './lib/access'
-import { computeBalances, computeSettlement } from './lib/aa'
+import { recordAudit } from './lib/audit'
 import { settlementStatus } from './lib/validators'
 
 async function loadGroupState(
@@ -57,11 +57,12 @@ export const list = query({
     status: v.optional(settlementStatus),
   },
   handler: async (ctx, args) => {
-    if (args.status !== undefined) {
+    const { status } = args
+    if (status !== undefined) {
       return await ctx.db
         .query('settlements')
         .withIndex('by_group_and_status', (q) =>
-          q.eq('groupId', args.groupId).eq('status', args.status!),
+          q.eq('groupId', args.groupId).eq('status', status),
         )
         .collect()
     }

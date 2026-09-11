@@ -1,12 +1,12 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { recordAudit } from './lib/audit'
 import {
   assertOwner,
   getGroupOrThrow,
   requireActor,
   resolveGroupAccess,
 } from './lib/access'
+import { recordAudit } from './lib/audit'
 import { generateUniqueInviteCode } from './lib/codes'
 import { groupStatus } from './lib/validators'
 

@@ -1,5 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useForm } from '@tanstack/react-form'
+import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt'
 import Avatar from '@mui/material/Avatar'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -12,7 +11,8 @@ import ListItemText from '@mui/material/ListItemText'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt'
+import { useForm } from '@tanstack/react-form'
+import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { mockMembers } from '~/data/mock'
 
@@ -67,7 +67,12 @@ function MembersPage() {
 
         <Card>
           <CardContent>
-            <Stack direction="row" spacing={1} alignItems="center" className="mb-3">
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              className="mb-3"
+            >
               <PersonAddAltIcon color="primary" fontSize="small" />
               <Typography variant="h6">Add member</Typography>
             </Stack>

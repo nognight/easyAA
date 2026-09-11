@@ -1,9 +1,9 @@
-import { useColorScheme } from '@mui/material/styles'
-import IconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
 import BrightnessAutoIcon from '@mui/icons-material/BrightnessAuto'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import LightModeIcon from '@mui/icons-material/LightMode'
+import IconButton from '@mui/material/IconButton'
+import { useColorScheme } from '@mui/material/styles'
+import Tooltip from '@mui/material/Tooltip'
 
 /** `system` follows the browser / OS setting; the others are explicit overrides. */
 const modes = ['system', 'light', 'dark'] as const

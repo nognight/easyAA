@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
-import { useForm } from '@tanstack/react-form'
+import AddIcon from '@mui/icons-material/Add'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
 import Button from '@mui/material/Button'
@@ -18,10 +17,16 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import AddIcon from '@mui/icons-material/Add'
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import { useForm } from '@tanstack/react-form'
+import { createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
-import { categoryColors, categoryLabels, mockBills, mockMembers } from '~/data/mock'
+import {
+  categoryColors,
+  categoryLabels,
+  mockBills,
+  mockMembers,
+} from '~/data/mock'
 import { formatCurrency } from '~/lib/settlement'
 import type { Bill, BillCategory } from '~/lib/types'
 
@@ -170,7 +175,12 @@ function BillsPage() {
 
         <Card className="order-1 md:order-2">
           <CardContent>
-            <Stack direction="row" spacing={1} alignItems="center" className="mb-3">
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              className="mb-3"
+            >
               <AddIcon color="primary" fontSize="small" />
               <Typography variant="h6">New expense</Typography>
             </Stack>

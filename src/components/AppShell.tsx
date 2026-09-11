@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import { Link as RouterLink, useNavigate, useRouterState } from '@tanstack/react-router'
+import BalanceIcon from '@mui/icons-material/Balance'
+import CloseIcon from '@mui/icons-material/Close'
+import LogoutIcon from '@mui/icons-material/Logout'
+import MenuIcon from '@mui/icons-material/Menu'
 import AppBar from '@mui/material/AppBar'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
@@ -17,14 +18,17 @@ import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import BalanceIcon from '@mui/icons-material/Balance'
-import CloseIcon from '@mui/icons-material/Close'
-import LogoutIcon from '@mui/icons-material/Logout'
-import MenuIcon from '@mui/icons-material/Menu'
-import { ThemeModeToggle } from '~/components/ThemeModeToggle'
+import {
+  Link as RouterLink,
+  useNavigate,
+  useRouterState,
+} from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { LinkButton } from '~/components/RouterButton'
+import { ThemeModeToggle } from '~/components/ThemeModeToggle'
 import { useIsDesktop } from '~/hooks/useMediaQuery'
-import { convexAuthEnabled, useAuth, useDemoAuth } from '~/lib/auth'
+import { useAuth } from '~/lib/auth'
 
 interface NavItem {
   label: string
@@ -47,16 +51,18 @@ function isActive(pathname: string, to: string): boolean {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
-  const auth = convexAuthEnabled ? useAuth() : useDemoAuth()
+  const auth = useAuth()
   const [navOpen, setNavOpen] = useState(false)
   const isDesktop = useIsDesktop()
 
   // Close the mobile drawer as soon as we are wide enough for the inline nav,
-  // and whenever a navigation happens.
+  // and whenever a navigation happens. The body only calls the setter, so the
+  // dependency arrays are the only thing that decides when it re-runs.
   useEffect(() => {
     if (isDesktop) setNavOpen(false)
   }, [isDesktop])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run on navigation
   useEffect(() => {
     setNavOpen(false)
   }, [pathname])
@@ -225,8 +231,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
           <Typography variant="body2" color="text.secondary">
-            EasyAA — group expense sharing with automatic AA split and
-            optimized settlement.
+            EasyAA — group expense sharing with automatic AA split and optimized
+            settlement.
           </Typography>
         </Container>
       </Box>

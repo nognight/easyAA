@@ -1,6 +1,6 @@
-import { useRef } from 'react'
-import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
+import type { ReactNode } from 'react'
+import { useRef } from 'react'
 import { useResizeObserver } from '~/hooks/useResizeObserver'
 
 interface ResponsiveChartProps {

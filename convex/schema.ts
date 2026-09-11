@@ -1,11 +1,7 @@
 import { authTables } from '@convex-dev/auth/server'
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
-import {
-  billCategory,
-  groupStatus,
-  memberStatus,
-} from './lib/validators'
+import { billCategory, groupStatus, memberStatus } from './lib/validators'
 
 export default defineSchema({
   // users / authSessions / authAccounts / authRefreshTokens /
@@ -82,7 +78,11 @@ export default defineSchema({
   auditLogs: defineTable({
     groupId: v.id('groups'),
     actorId: v.optional(v.string()),
-    actorType: v.union(v.literal('OWNER'), v.literal('MEMBER'), v.literal('SYSTEM')),
+    actorType: v.union(
+      v.literal('OWNER'),
+      v.literal('MEMBER'),
+      v.literal('SYSTEM'),
+    ),
     action: v.string(),
     targetTable: v.optional(v.string()),
     targetId: v.optional(v.string()),

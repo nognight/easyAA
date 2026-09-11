@@ -1,12 +1,12 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { recordAudit } from './lib/audit'
 import {
   assertActive,
   assertNotArchived,
   requireActor,
   resolveGroupAccess,
 } from './lib/access'
+import { recordAudit } from './lib/audit'
 import {
   assertAmount,
   assertBillDate,
@@ -104,7 +104,8 @@ export const update = mutation({
       patch.amount = args.amount
     }
     if (args.category !== undefined) patch.category = args.category
-    if (args.billDate !== undefined) patch.billDate = assertBillDate(args.billDate)
+    if (args.billDate !== undefined)
+      patch.billDate = assertBillDate(args.billDate)
     if (args.payerId !== undefined) {
       await assertGroupMember(ctx, bill.groupId, args.payerId)
       patch.payerId = args.payerId
@@ -174,10 +175,16 @@ export const list = query({
       .collect()
 
     return bills
-      .filter((bill) => args.category === undefined || bill.category === args.category)
+      .filter(
+        (bill) =>
+          args.category === undefined || bill.category === args.category,
+      )
       .filter((bill) => args.from === undefined || bill.billDate >= args.from)
       .filter((bill) => args.to === undefined || bill.billDate <= args.to)
-      .sort((a, b) => a.billDate.localeCompare(b.billDate) || a.createdAt - b.createdAt)
+      .sort(
+        (a, b) =>
+          a.billDate.localeCompare(b.billDate) || a.createdAt - b.createdAt,
+      )
   },
 })
 
@@ -189,10 +196,12 @@ export const summary = query({
     to: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const bills = (await ctx.db
-      .query('bills')
-      .withIndex('by_group_and_date', (q) => q.eq('groupId', args.groupId))
-      .collect())
+    const bills = (
+      await ctx.db
+        .query('bills')
+        .withIndex('by_group_and_date', (q) => q.eq('groupId', args.groupId))
+        .collect()
+    )
       .filter((bill) => args.from === undefined || bill.billDate >= args.from)
       .filter((bill) => args.to === undefined || bill.billDate <= args.to)
 
