@@ -11,6 +11,11 @@ Create a group, share a QR code, and let participants start recording expenses r
 no registration required for members. The app tracks spending in real time, calculates the
 equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 
+> **Status:** the UI, the AA math and the Convex backend are done; the routes
+> still render mock data while the last wiring lands. See
+> [Current Status](#current-status) for what is done, what is next and what is
+> worth doing after that.
+
 ## Features
 
 - **Instant group setup** — create a group and start tracking expenses immediately
@@ -22,6 +27,8 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 - **Group archival** — closed groups become read-only for long-term record keeping
 - **Three UI languages** — English, Simplified Chinese and Japanese, switchable in the toolbar
 - **Light & dark theme** — follows the browser/OS `prefers-color-scheme` setting, with an in-app override
+- **Responsive from 320px up** — phone drawer navigation, full-screen sheets, and a desktop 16:9 layout
+- **Installable** — a web app manifest and an icon set for Android / iOS home screens
 
 ## Tech Stack
 
@@ -39,6 +46,40 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 | Authentication | Convex Auth |
 | Hosting | Vercel |
 
+### Architecture
+
+```text
+┌──────────────────────────── Browser ────────────────────────────┐
+│  index.html  ·  inline bootstrap (theme + <html lang> pre-paint) │
+│                                                                  │
+│  MUI ThemeProvider + ConvexAuthProvider (src/main.tsx)           │
+│                          │                                       │
+│              TanStack Router (file-based routes)                 │
+│        src/routes/*  →  AppShell / PageHeader / StatCard         │
+│                          │                                       │
+│       ┌──────────────────┴──────────────────┐                    │
+│       │                                     │                    │
+│   mock data                     Convex client (src/lib/convex.ts)│
+│   src/data/mock.ts              useQuery / useMutation           │
+│   ← VITE_CONVEX_URL empty       ← VITE_CONVEX_URL set            │
+└───────────────────────────────────┬──────────────────────────────┘
+                                    │  WebSocket / HTTPS
+┌───────────────────────────────────▼──────────────────────────────┐
+│                     Convex deployment                            │
+│  auth.ts (Convex Auth: password + anonymous)                     │
+│  groups · members · bills · settlements · auditLogs              │
+│  lib/access.ts  ← every mutation derives the actor from session  │
+│  lib/aa.ts      ← AA split + minimal-transfer settlement         │
+│  lib/audit.ts   ← append-only trail, TTL-stamped expiresAt       │
+│  auditLogs.purgeExpired (internalMutation + cron)                │
+└──────────────────────────────────────────────────────────────────┘
+                 ● Vercel hosts the built `dist/` (SPA rewrite)
+```
+
+One code path, two modes: with `VITE_CONVEX_URL` unset the shell renders
+`src/data/mock.ts`, so the UI and the Playwright suite run without a backend;
+with it set the providers mount and the routes can read real state.
+
 ### How Tailwind and MUI coexist
 
 MUI owns the component library and the design tokens; Tailwind handles layout
@@ -52,7 +93,7 @@ injected, so it never fights MUI's baseline styles.
 The UI ships three languages — English (`en`), Simplified Chinese (`zh`) and
 Japanese (`ja`). The copy lives in `src/i18n/locales/`:
 
-```
+```text
 src/i18n/
 ├── locales/
 │   ├── en.ts        # source of truth — every key is defined here first
@@ -214,8 +255,9 @@ npm run dev     # start the dev server on http://localhost:5173
 
 ### Environment variables
 
-Copy `.env.example` to `.env` and fill in the values. None are required for the
-UI-only MVP shell.
+Copy `.env.example` to `.env` and fill in the values. Both front-end variables
+are optional: without `VITE_CONVEX_URL` the app renders the mock dataset and the
+demo shell keeps working.
 
 ```bash
 cp .env.example .env
@@ -224,7 +266,7 @@ cp .env.example .env
 | Variable | Where | Description |
 | --- | --- | --- |
 | `VITE_CONVEX_URL` | front end | Convex deployment URL (backend + auth); empty keeps the app on mock data |
-| `VITE_APP_BASE_URL` | front end | Public base URL used for join links and QR codes |
+| `VITE_APP_BASE_URL` | front end | Public base URL for the join links and the generated QR codes (declared today, consumed once the QR URL is persisted — see *Current Status*) |
 | `AUDIT_LOG_TTL_DAYS` | Convex deployment | Audit-log retention in days; defaults to `14` |
 
 `AUDIT_LOG_TTL_DAYS` lives on the deployment because it is read by the purge
@@ -240,26 +282,29 @@ git-ignored.
 
 ### Project structure
 
-```
+```text
 convex/
-├── schema.ts        # groups, members, bills, settlements, auditLogs
-├── groups.ts        # create / get / rename / archive / audit logs
-├── members.ts       # anonymous join, rename, leave, remove
-├── bills.ts         # expense CRUD + analytics summary
-├── settlements.ts   # balances, transfer plan, mark-settled
-├── lib/             # AA + settlement math, access control, invite codes, audit
+├── schema.ts        # groups, members, bills, settlements, auditLogs (+ authTables)
+├── auth.ts          # Convex Auth providers: password + anonymous
+├── groups.ts        # create / get / getByInviteCode / listMine / update / setStatus / auditLogs
+├── members.ts       # join / list / get / me / rename / leave / remove
+├── bills.ts         # create / update / remove / get / list / summary
+├── settlements.ts   # balances / preview / list / plan / markSettled
+├── auditLogs.ts     # list / retention / purgeExpired (internalMutation, TTL)
+├── http.ts          # Convex Auth HTTP routes
+├── lib/             # aa, access, audit, bills, codes, retention, validators
 └── _generated/      # generated by `npx convex dev` — commit, do not edit
 
 src/
 ├── components/      # shared UI: AppShell, Logo, PageHeader, StatCard, RouterButton
-├── data/            # mock data used by the MVP shell
+├── data/            # mock dataset the routes render today (see Current Status)
 ├── hooks/           # useMediaQuery, useResizeObserver, useLocale
 ├── i18n/            # i18next setup, locale files and the typed `useTranslation`
-├── lib/             # domain types, AA split / settlement algorithms, Convex client
+├── lib/             # domain types, AA split / settlement algorithms, Convex client, auth
 ├── routes/          # file-based TanStack Router routes
 ├── theme/           # MUI theme
 ├── index.css        # Tailwind entry + design tokens
-├── main.tsx         # app bootstrap (MUI ThemeProvider + RouterProvider)
+├── main.tsx         # app bootstrap (MUI ThemeProvider + ConvexAuthProvider)
 └── routeTree.gen.ts # generated by the router plugin — do not edit
 
 public/
@@ -290,7 +335,9 @@ The equal-split and settlement logic is implemented twice on purpose:
   `settlements.preview` / `settlements.plan`;
 - `src/lib/settlement.ts` — the client copy used by the mock-data routes.
 
-Both are covered by the demo dataset in `src/data/mock.ts`:
+Both are covered by the demo dataset in `src/data/mock.ts`, and asserted
+end-to-end by `e2e/settlement.spec.ts` / `e2e/stats.spec.ts`. A dedicated unit
+suite is still on the list — see *Current Status*:
 
 - `computeBalances(bills, members)` — applies the AA rule
   (`net = paid - total / memberCount`).
@@ -363,7 +410,7 @@ Set `E2E_HEADED=1` (or pass `--headed` / `--ui`) to watch the browser locally.
 
 ### Layout
 
-```
+```text
 e2e/
 ├── fixtures.ts   # test/expect, with all non-localhost traffic stubbed out
 ├── helpers.ts    # demo dataset, route table, navigation and form helpers
@@ -425,10 +472,12 @@ system libraries come with the runner and no `apt-get` runs in CI. The suite is
 what makes the check meaningful: a broken layout, a lost validation message or a
 wrong settlement figure fails the pipeline.
 
-The suite runs against the mock-data shell. Once the routes read from Convex,
-the specs stay valid as long as the rendered output keeps matching
-`src/data/mock.ts`; fixtures that need real state should seed it through the
-backend rather than the UI.
+The suite runs against the mock-data shell (`VITE_CONVEX_URL` is unset for the
+dev server it boots). Once the routes read from Convex, the specs stay valid as
+long as the rendered output keeps matching `src/data/mock.ts`; fixtures that
+need real state should seed it through the backend rather than the UI. Keeping
+the mock fallback is therefore the cheapest way to keep this suite green while
+the wiring lands.
 
 ## Deployment
 
@@ -457,6 +506,11 @@ Because TanStack Router uses client-side routing, all paths are rewritten to
 hard refresh. Set `VITE_APP_BASE_URL` to the production URL so generated QR
 codes point at the deployed app.
 
+The Convex functions are a separate deployment: `vercel.json` still builds only
+the front end, so run `npx convex deploy` (in CI or as a release step) whenever
+`convex/` changes. Adding it to the build command is on the TODO list above —
+until then a backend change has to be deployed by hand.
+
 ## User Roles
 
 ### Registered User (Group Owner)
@@ -471,7 +525,7 @@ No registration required. Joins through a QR code and provides a display name
 
 Join flow:
 
-```
+```text
 Scan QR Code  →  Enter Display Name  →  Join Group
 ```
 
@@ -554,7 +608,7 @@ Bill {
 
 The MVP supports **equal split (AA)** across all active members.
 
-```
+```text
 Accommodation cost: 4,000
 Members:            4
 Each member pays:   1,000
@@ -573,7 +627,7 @@ custom allocation rules.
 
 ## AA Settlement Calculation
 
-```
+```text
 Total expense   = sum of all bills
 Share per person = total expense / number of members
 Net balance     = actual paid - expected share
@@ -590,7 +644,7 @@ Goal: minimize the number of transfers required to settle all balances.
 2. Split members into creditors (positive) and debtors (negative).
 3. Greedily match the largest debtor with the largest creditor:
 
-```
+```text
 while debtors and creditors exist:
     payment = min(debtor_balance, creditor_balance)
     create transfer record
@@ -599,7 +653,7 @@ while debtors and creditors exist:
 
 Example — `A = +1000, B = +500, C = -300, D = -1200` settles in 3 transfers:
 
-```
+```text
 C → A : 300
 D → A : 700
 D → B : 500
@@ -687,7 +741,7 @@ Every mutation also appends an `auditLogs` row in the same transaction.
 group, written in the same Convex transaction as the change it describes, so a
 rolled-back write never leaves a phantom log entry.
 
-```
+```text
 auditLogs {
   _id, groupId, organizationId?, actorId?, actorType,
   action, targetTable?, targetId?, payload?, createdAt, expiresAt
@@ -834,44 +888,109 @@ Where each library is exercised:
 
 ## Current Status
 
-The UI shell, routing, forms, charts and the AA/settlement algorithms are in
-place. They still render from mock data (`src/data/mock.ts`), but the Convex
-data layer is now implemented and pushed: schema, its indexes, the group /
-member / bill / settlement mutations and queries, the access rules and the
-audit log.
+Phase: **UI-complete MVP shell + backend behind it, wiring not landed.**
+Every screen, form, chart and both copies of the AA/settlement math exist and
+are covered by the Playwright suite, but no route reads from Convex yet —
+the UI renders `src/data/mock.ts` and the forms stop at `console.info`.
 
-What is left to finish the wiring:
+| Layer | State |
+| --- | --- |
+| UI shell, routing, responsive layout | done — `src/routes/`, `src/components/` |
+| i18n (en / zh / ja) | done — `<html lang>` synced |
+| Light / dark theme + brand palette | done |
+| Brand app icon + PWA manifest | done — SVG + generated PNGs |
+| AA split + settlement algorithms | done — implemented twice, client + backend |
+| Playwright e2e suite, desktop + mobile | done — wired into CI |
+| Biome lint / format / static analysis | done — wired into CI |
+| Convex schema + indexes + validators | done — `convex/schema.ts` |
+| Groups / members / bills / settlements fns | done — `convex/*.ts` |
+| Access control derived from the session | done — `convex/lib/access.ts` |
+| Append-only audit log + TTL purge job | done — but no cron committed yet |
+| Convex Auth (password + anonymous) | done — needs deployment secrets |
+| Routes reading Convex | TODO — still renders mock data |
+| Writes from create / join / add-expense | TODO — `console.info` placeholders |
+| QR code URL persisted on group creation | TODO — column + `groups.update` ready |
+| Audit-log UI for the owner | TODO — backend query exists |
+| `convex deploy` in the Vercel build | TODO — not configured |
 
-- point the routes at `api.*` instead of `src/data/mock.ts` (form submissions
-  still `console.info`);
-- persist the generated QR code URL on group creation (the column and
-  `groups.update` already exist);
-- run `npm run convex:deploy` as part of the Vercel build.
+### Already done
+
+- **Product shell** — home, login, join, group dashboard, bills, stats,
+  settlement, members and the archived read-only view, all as file-based
+  TanStack Router routes; responsive from a 320px phone to a desktop 16:9
+  screen, with a drawer nav and full-screen sheets on phones.
+- **Both AA implementations** — `src/lib/settlement.ts` (client, mock routes)
+  and `convex/lib/aa.ts` (backend queries), plus the shared demo dataset that
+  keeps them in agreement.
+- **Backend** — schema, its indexes, the group / member / bill / settlement
+  mutations and queries, the access rules, the audit trail with per-row TTL and
+  the Convex Auth providers (`password`, `anonymous`).
+- **Quality gates** — Biome (`lint`) and the Playwright suite (`e2e`) run on
+  every push and pull request in `.cnb.yml`, so a broken layout, a lost
+  validation message or a wrong settlement figure fails the pipeline.
+
+### TODO — finish the wiring (P0)
+
+1. **Point the routes at Convex.** Replace every `src/data/mock.ts` import with
+   `useQuery(api.*)` and gate on `hasConvex` so the demo shell keeps working
+   without `VITE_CONVEX_URL`. Touch points: dashboard, bills, stats,
+   settlement, members, archive, the group header and `AppShell`.
+2. **Make the forms write.** `group.create` → `api.groups.create`;
+   `join.$code` → sign in anonymously, then `api.members.join`; the bills page
+   → `api.bills.create` / `update` / `remove`; members → `api.members.rename` /
+   `remove`; settlement → `api.settlements.plan` / `markSettled`.
+3. **Persist the QR code URL** when a group is created (or on first render),
+   from `VITE_APP_BASE_URL` + `/join/<code>`, via `api.groups.update`.
+4. **Route by real ids.** `/group/$groupId` currently hard-codes `grp_1` in the
+   nav and after redirects; switch to the created / joined group id and load the
+   group through `api.groups.get`, with a not-found state for unknown ids.
+5. **Deploy step.** Add `npx convex deploy` (and the `SITE_URL` /
+   `JWT_PRIVATE_KEY` / `JWKS` secrets) to the production build so the front end
+   and the deployment never drift apart.
+6. **Keep the e2e suite honest.** Once routes read Convex, either seed a test
+   deployment through the backend or keep the mock fallback for the suite (see
+   *UI Tests*' fixtures note).
+
+### Better to have (recommended next, not required)
+
+- **Commit `convex/crons.ts`** — `auditLogs.purgeExpired` is implemented and
+  documented, but no schedule calls it, so audit rows currently outlive their
+  TTL. The README has the snippet; wiring it takes five lines.
+- **An audit-log screen** — the owner-only query (`groups.auditLogs`) and the
+  retention query exist with no UI.
+- **Real unit tests for the AA math** — the algorithms are exercised through the
+  UI today; a Vitest suite would catch rounding and edge cases (zero members,
+  zero bills, single payer) far cheaper than Playwright does.
+- **Error and empty states** — once the writes are real, surface mutation
+  failures (name taken, archived group, not a member) instead of the happy path
+  only.
+- **Loading skeletons** — Convex queries are async; the mock routes render
+  synchronously, so the first real read will flash an empty table.
+- **Split the bundle** — `@mui/x-charts` and TanStack Charts load on the first
+  paint of any stats screen; a lazy route would trim the initial payload.
+- **Currency per group** — `create group` collects a currency that is never
+  stored; the schema has no currency column yet.
+
+### Out of scope for the MVP (product backlog)
+
+Selected participants per expense, weighted / percentage splits, multi-currency
+with exchange rates, Excel / PDF export, receipt OCR and photo entry, AI
+insights, payment-platform integration, expense attachments, comments,
+duplicate detection, partial settlement tracking, offline-first PWA support.
 
 ## Roadmap
 
-### P0 — Must Have
+The staged backlog lives in *Current Status* above: **Already done**, **TODO —
+finish the wiring (P0)**, **Better to have** and the product backlog. It is kept
+there so the plan and the code sit in one document; this section only records
+the intent.
 
-User registration and login, group creation, QR code invitation, anonymous joining, member
-management, create/edit/delete expense records, category-based analytics, AA calculation,
-optimized settlement calculation, group archival.
-
-### P1 — Should Have
-
-Selected participants per expense, weighted expense sharing, Excel export, PDF export,
-audit logs, multi-currency support.
-
-### P2 — Nice to Have
-
-Receipt OCR, photo-based expense entry, AI spending insights, payment platform integration,
-trip itinerary integration.
-
-### Future Improvements
-
-Multi-currency expenses with automatic exchange rate conversion, expense attachments
-(receipt images), expense comments and discussions, duplicate expense detection, partial
-settlement tracking, Excel/PDF export, PWA support, offline-first capability, shareable
-settlement reports and payment QR codes.
+- **P0** — make the shipped screens real: routes read Convex, forms write,
+  QR codes are persisted, deployment runs from the build.
+- **P1** — audit-log UI, committed cron, unit tests for the AA math, error and
+  loading states.
+- **P2** — the product backlog: flexible splits, multi-currency, exports,
+  receipt capture.
 
 ## Core Differentiators
 
