@@ -75,8 +75,21 @@ export default defineSchema({
     .index('by_group', ['groupId'])
     .index('by_group_and_status', ['groupId', 'status']),
 
+  /**
+   * Append-only audit trail. One row per write that touches a group, written
+   * in the same transaction as the change it describes (see `lib/audit.ts`).
+   *
+   * Retention is per-row: `expiresAt = createdAt + AUDIT_LOG_TTL_DAYS`
+   * (default 14 days), stamped at write time so an env change never rewrites
+   * the past. `auditLogs.purgeExpired` deletes rows whose deadline has passed.
+   */
   auditLogs: defineTable({
     groupId: v.id('groups'),
+    /**
+     * Tenant scope for shared deployments. Single-product installs keep the
+     * default bucket, so the column costs nothing and can be filtered on later.
+     */
+    organizationId: v.optional(v.string()),
     actorId: v.optional(v.string()),
     actorType: v.union(
       v.literal('OWNER'),
@@ -88,7 +101,13 @@ export default defineSchema({
     targetId: v.optional(v.string()),
     payload: v.optional(v.any()),
     createdAt: v.number(),
+    /** TTL deadline; purge deletes rows with `expiresAt <= now`. */
+    expiresAt: v.number(),
   })
     .index('by_group', ['groupId'])
-    .index('by_group_and_created_at', ['groupId', 'createdAt']),
+    .index('by_group_and_created_at', ['groupId', 'createdAt'])
+    .index('by_organization_and_created_at', ['organizationId', 'createdAt'])
+    .index('by_organization_and_action', ['organizationId', 'action'])
+    .index('by_target', ['targetTable', 'targetId'])
+    .index('by_expires_at', ['expiresAt']),
 })

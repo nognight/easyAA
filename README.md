@@ -221,10 +221,18 @@ UI-only MVP shell.
 cp .env.example .env
 ```
 
-| Variable | Description |
-| --- | --- |
-| `VITE_CONVEX_URL` | Convex deployment URL (backend + auth); empty keeps the app on mock data |
-| `VITE_APP_BASE_URL` | Public base URL used for join links and QR codes |
+| Variable | Where | Description |
+| --- | --- | --- |
+| `VITE_CONVEX_URL` | front end | Convex deployment URL (backend + auth); empty keeps the app on mock data |
+| `VITE_APP_BASE_URL` | front end | Public base URL used for join links and QR codes |
+| `AUDIT_LOG_TTL_DAYS` | Convex deployment | Audit-log retention in days; defaults to `14` |
+
+`AUDIT_LOG_TTL_DAYS` lives on the deployment because it is read by the purge
+job, not by the browser:
+
+```bash
+npx convex env set AUDIT_LOG_TTL_DAYS 30
+```
 
 `npx convex dev` writes `.env.local` with `VITE_CONVEX_URL` (and
 `VITE_CONVEX_SITE_URL`) for the configured dev deployment; `.env.local` is
@@ -631,7 +639,8 @@ groups      { _id, name, ownerId, inviteCode, qrCodeUrl?, status, createdAt, clo
 members     { _id, groupId, name, status, joinedAt, leftAt? }
 bills       { _id, groupId, title, amount, category, payerId, creatorId, billDate, note?, createdAt, updatedAt }
 settlements { _id, groupId, fromMemberId, toMemberId, amount, status?, createdAt }
-auditLogs   { _id, groupId, actorId?, actorType, action, targetTable?, targetId?, payload?, createdAt }
+auditLogs   { _id, groupId, organizationId?, actorId?, actorType, action,
+              targetTable?, targetId?, payload?, createdAt, expiresAt }
 ```
 
 Timestamps are stored as epoch milliseconds and ISO date strings
@@ -640,13 +649,17 @@ Timestamps are stored as epoch milliseconds and ISO date strings
 `members.by_group_and_name` (unique display name per group),
 `members.by_group_and_user` (a group holds one row per user),
 `bills.by_group_and_date`, `settlements.by_group_and_status` and
-`auditLogs.by_group_and_created_at`.
+`auditLogs.by_group_and_created_at`. The audit trail adds
+`by_expires_at` (purge), `by_organization_and_created_at` /
+`by_organization_and_action` (tenant-scoped reads) and `by_target` (all
+history for one row).
 
 ### Function map
 
 | Module | Functions |
 | --- | --- |
 | `groups` | `create`, `get`, `getByInviteCode`, `listMine`, `update`, `setStatus`, `auditLogs` |
+| `auditLogs` | `list`, `retention`, `purgeExpired` (internal) |
 | `members` | `join`, `list`, `get`, `me`, `rename`, `leave`, `remove` |
 | `auth` | `auth`, `signIn`, `signOut`, `store`, `isAuthenticated` (Convex Auth) |
 | `bills` | `create`, `update`, `remove`, `get`, `list`, `summary` |
@@ -667,6 +680,69 @@ somebody else.
 - archived groups are read-only for every financial mutation.
 
 Every mutation also appends an `auditLogs` row in the same transaction.
+
+### Audit log & retention (TTL)
+
+`auditLogs` is an append-only table: one row per operation that touches a
+group, written in the same Convex transaction as the change it describes, so a
+rolled-back write never leaves a phantom log entry.
+
+```
+auditLogs {
+  _id, groupId, organizationId?, actorId?, actorType,
+  action, targetTable?, targetId?, payload?, createdAt, expiresAt
+}
+```
+
+- `action` is a dotted verb — `group.create`, `group.archive`, `group.update`,
+  `member.join`, `member.rejoin`, `member.rename`, `member.leave`,
+  `member.remove`, `bill.create`, `bill.update`, `bill.delete`,
+  `settlement.plan`, `settlement.settle`.
+- `actorType` is `OWNER`, `MEMBER` or `SYSTEM`; `actorId` is the Convex Auth
+  user id, resolved from the session and never from arguments.
+- `targetTable` / `targetId` point at the row the action touched, so history
+  for a single bill or member is one `by_target` lookup.
+- `organizationId` scopes the stream for shared deployments; single-product
+  installs use the `default` bucket.
+
+**TTL.** Retention is per row. `recordAudit` stamps
+`expiresAt = createdAt + AUDIT_LOG_TTL_DAYS × 1 day`, read from the deployment
+environment at write time:
+
+| `AUDIT_LOG_TTL_DAYS` | Effective retention |
+| --- | --- |
+| unset | 14 days |
+| any positive integer (e.g. `30`) | that many days |
+| `0`, negative, non-numeric | 14 days (fallback) |
+
+Because the deadline is stored on the row, changing the env only affects rows
+written afterwards — history keeps the retention it was created under.
+
+**Purging.** `auditLogs.purgeExpired` is an `internalMutation` (not callable
+from clients) that deletes rows whose `expiresAt` has passed. It removes at
+most `maxBatches × 500` rows per run and returns `{ deleted, batches, done }`
+so a large backlog drains over several invocations without blowing a
+transaction's write limit. Schedule it, e.g. daily:
+
+```ts
+// convex/crons.ts
+import { cronJobs } from 'convex/server'
+import { internal } from './_generated/api'
+
+const crons = cronJobs()
+crons.daily(
+  'purge expired audit logs',
+  { hourUTC: 3, minuteUTC: 0 },
+  internal.auditLogs.purgeExpired,
+  {},
+)
+export default crons
+```
+
+**Reading.** `auditLogs.list` returns the newest-first page for a group and is
+owner-only; `before` pages backwards, and `action` / `actorType` narrow the
+result. `auditLogs.retention` reports the effective `ttlDays` so the UI can
+say how long history is kept. The owner-facing query is `groups.auditLogs`.
 
 ### Authentication
 
