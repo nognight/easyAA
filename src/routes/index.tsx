@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { Logo } from '~/components/Logo'
 import { PageHeader } from '~/components/PageHeader'
 import { LinkButton } from '~/components/RouterButton'
 import { useTranslation } from '~/i18n/useTranslation'
@@ -32,6 +33,7 @@ function HomePage() {
   return (
     <>
       <PageHeader
+        icon={<Logo size={44} title="" />}
         title={t('home.title')}
         subtitle={t('home.subtitle')}
         action={

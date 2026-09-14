@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="EasyAA">
+  <title>EasyAA</title>
+  <!--
+    Maskable variant of the app icon for PWA / Android install prompts:
+    the full square is painted (no rounded corners) and the coin is scaled
+    to ~60% so it stays inside the 80% "safe zone" any launcher mask keeps.
+  -->
+  <rect width="64" height="64" fill="#4CAF50" />
+  <g transform="translate(32 32) scale(0.82) translate(-32 -32)">
+    <path d="M32 12a20 20 0 0 0 0 40z" fill="#FFFFFF" />
+    <path d="M32 12a20 20 0 0 1 0 40z" fill="#FFEA00" />
+    <path
+      d="M32 12v40"
+      stroke="#4CAF50"
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-dasharray="2 5"
+    />
+  </g>
+</svg>
