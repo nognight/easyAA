@@ -1,3 +1,4 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
@@ -7,9 +8,11 @@ import {
   assertNotArchived,
   assertOwner,
   requireActor,
+  requireGroupRead,
   resolveGroupAccess,
 } from './lib/access'
 import { recordAudit } from './lib/audit'
+import { clearPendingSettlements } from './lib/settlements'
 import { memberStatus } from './lib/validators'
 
 /**
@@ -17,22 +20,6 @@ import { memberStatus } from './lib/validators'
  * signs the visitor in anonymously, so we know *which user* the member row
  * belongs to without asking them to register.
  */
-async function assertUserHasNoMemberRow(
-  ctx: MutationCtx,
-  groupId: Id<'groups'>,
-  userId: Id<'users'>,
-): Promise<void> {
-  const existing = await ctx.db
-    .query('members')
-    .withIndex('by_group_and_user', (q) =>
-      q.eq('groupId', groupId).eq('userId', userId),
-    )
-    .first()
-  if (existing !== null) {
-    throw new Error('You have already joined this group')
-  }
-}
-
 /** Anonymous join: a display name that is unique inside the group. */
 export const join = mutation({
   args: { inviteCode: v.string(), name: v.string() },
@@ -58,7 +45,14 @@ export const join = mutation({
       throw new Error('This group is archived and no longer accepts members')
     }
 
-    await assertUserHasNoMemberRow(ctx, group._id, userId)
+    const existing = await ctx.db
+      .query('members')
+      .withIndex('by_group_and_user', (q) =>
+        q.eq('groupId', group._id).eq('userId', userId),
+      )
+      .first()
+    if (existing?.status === 'ACTIVE')
+      throw new Error('You have already joined this group')
 
     const taken = await ctx.db
       .query('members')
@@ -67,27 +61,28 @@ export const join = mutation({
       )
       .first()
 
-    if (taken !== null) {
-      // Re-joining after leaving is a soft-delete reversal, not a new member.
-      if (taken.status === 'LEFT') {
-        await ctx.db.patch(taken._id, {
-          status: 'ACTIVE',
-          leftAt: undefined,
-          userId,
-        })
-        await recordAudit(ctx, {
-          groupId: group._id,
-          actorId: userId,
-          actorType: 'MEMBER',
-          action: 'member.rejoin',
-          targetTable: 'members',
-          targetId: taken._id,
-        })
-        return { groupId: group._id, memberId: taken._id }
-      }
+    if (taken !== null && taken._id !== existing?._id) {
       throw new Error('That display name is already taken in this group')
     }
 
+    if (existing !== null) {
+      await ctx.db.patch(existing._id, {
+        name,
+        status: 'ACTIVE',
+        leftAt: undefined,
+      })
+      await recordAudit(ctx, {
+        groupId: group._id,
+        actorId: userId,
+        actorType: 'MEMBER',
+        action: 'member.rejoin',
+        targetTable: 'members',
+        targetId: existing._id,
+      })
+      return { groupId: group._id, memberId: existing._id }
+    }
+
+    await clearPendingSettlements(ctx, group._id)
     const memberId = await ctx.db.insert('members', {
       groupId: group._id,
       name,
@@ -117,6 +112,7 @@ export const list = query({
     activeOnly: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireGroupRead(ctx, args.groupId)
     const { status } = args
     if (status !== undefined) {
       return await ctx.db
@@ -141,7 +137,10 @@ export const list = query({
 export const get = query({
   args: { memberId: v.id('members') },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.memberId)
+    const row = await ctx.db.get(args.memberId)
+    if (row === null) return null
+    await requireGroupRead(ctx, row.groupId)
+    return row
   },
 })
 
@@ -149,12 +148,12 @@ export const get = query({
 export const me = query({
   args: { groupId: v.id('groups') },
   handler: async (ctx, args) => {
-    const userId = (await ctx.auth.getUserIdentity())?.subject
-    if (userId === undefined) return null
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
     return await ctx.db
       .query('members')
       .withIndex('by_group_and_user', (q) =>
-        q.eq('groupId', args.groupId).eq('userId', userId as Id<'users'>),
+        q.eq('groupId', args.groupId).eq('userId', userId),
       )
       .first()
   },

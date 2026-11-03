@@ -4,6 +4,7 @@ import {
   assertActive,
   assertNotArchived,
   requireActor,
+  requireGroupRead,
   resolveGroupAccess,
 } from './lib/access'
 import { recordAudit } from './lib/audit'
@@ -13,6 +14,7 @@ import {
   assertGroupMember,
   assertTitle,
 } from './lib/bills'
+import { clearPendingSettlements } from './lib/settlements'
 import { billCategory } from './lib/validators'
 
 export const create = mutation({
@@ -41,6 +43,7 @@ export const create = mutation({
     const creatorId = access.member?._id ?? args.payerId
     const now = Date.now()
 
+    await clearPendingSettlements(ctx, args.groupId)
     const billId = await ctx.db.insert('bills', {
       groupId: args.groupId,
       title,
@@ -114,6 +117,7 @@ export const update = mutation({
 
     if (Object.keys(patch).length === 0) return
 
+    await clearPendingSettlements(ctx, bill.groupId)
     await ctx.db.patch(args.billId, { ...patch, updatedAt: Date.now() })
     await recordAudit(ctx, {
       groupId: bill.groupId,
@@ -141,6 +145,7 @@ export const remove = mutation({
       throw new Error('You can only delete your own expenses')
     }
 
+    await clearPendingSettlements(ctx, bill.groupId)
     await ctx.db.delete(args.billId)
     await recordAudit(ctx, {
       groupId: bill.groupId,
@@ -157,7 +162,10 @@ export const remove = mutation({
 export const get = query({
   args: { billId: v.id('bills') },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.billId)
+    const row = await ctx.db.get(args.billId)
+    if (row === null) return null
+    await requireGroupRead(ctx, row.groupId)
+    return row
   },
 })
 
@@ -169,6 +177,7 @@ export const list = query({
     to: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireGroupRead(ctx, args.groupId)
     const bills = await ctx.db
       .query('bills')
       .withIndex('by_group_and_date', (q) => q.eq('groupId', args.groupId))
@@ -196,6 +205,7 @@ export const summary = query({
     to: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireGroupRead(ctx, args.groupId)
     const bills = (
       await ctx.db
         .query('bills')

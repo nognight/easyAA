@@ -248,7 +248,7 @@ npm run dev     # start the dev server on http://localhost:5173
 | `npm run format` | Format every file with Biome |
 | `npm run test:e2e` | Run the Playwright UI test suite (boots the dev server) |
 | `npm run test:e2e:ui` | Same suite in Playwright's interactive UI mode |
-| `npm run test:e2e:report` | Open the HTML report of the last run |
+| `npm run test:e2e:report` | Open the HT ML report of the last run |
 | `npm run test:e2e:install` | Install the Chromium browser and its system deps |
 | `npm run convex:dev` | Start the Convex dev deployment and regenerate types |
 | `npm run convex:deploy` | Deploy Convex functions to production |

@@ -1,9 +1,11 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import {
   assertOwner,
   getGroupOrThrow,
   requireActor,
+  requireGroupRead,
   resolveGroupAccess,
 } from './lib/access'
 import { recordAudit } from './lib/audit'
@@ -68,6 +70,7 @@ export const create = mutation({
 export const get = query({
   args: { groupId: v.id('groups') },
   handler: async (ctx, args) => {
+    await requireGroupRead(ctx, args.groupId)
     return await ctx.db.get(args.groupId)
   },
 })
@@ -75,12 +78,15 @@ export const get = query({
 export const getByInviteCode = query({
   args: { inviteCode: v.string() },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const group = await ctx.db
       .query('groups')
       .withIndex('by_invite_code', (q) =>
         q.eq('inviteCode', args.inviteCode.trim().toUpperCase()),
       )
       .first()
+    return group === null
+      ? null
+      : { _id: group._id, name: group.name, status: group.status }
   },
 })
 
@@ -88,8 +94,8 @@ export const getByInviteCode = query({
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = (await ctx.auth.getUserIdentity())?.subject
-    if (userId === undefined) return []
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return []
     return await ctx.db
       .query('groups')
       .withIndex('by_owner', (q) => q.eq('ownerId', userId))
@@ -161,8 +167,8 @@ export const auditLogs = query({
   args: { groupId: v.id('groups'), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const group = await getGroupOrThrow(ctx, args.groupId)
-    const userId = (await ctx.auth.getUserIdentity())?.subject
-    if (userId === undefined || userId !== group.ownerId) {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null || userId !== group.ownerId) {
       throw new Error('Only the group owner can read the audit log')
     }
     return await ctx.db
@@ -171,6 +177,6 @@ export const auditLogs = query({
         q.eq('groupId', args.groupId),
       )
       .order('desc')
-      .take(args.limit ?? 100)
+      .take(Math.min(500, Math.max(1, Math.floor(args.limit ?? 100))))
   },
 })

@@ -41,3 +41,4 @@ convex/*.sqlite3
 /playwright-report
 /blob-report
 /playwright/.cache
+.env*

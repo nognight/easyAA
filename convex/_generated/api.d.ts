@@ -8,8 +8,10 @@
  * @module
  */
 
+import type * as auditLogs from "../auditLogs.js";
 import type * as auth from "../auth.js";
 import type * as bills from "../bills.js";
+import type * as crons from "../crons.js";
 import type * as groups from "../groups.js";
 import type * as http from "../http.js";
 import type * as lib_aa from "../lib/aa.js";
@@ -17,6 +19,8 @@ import type * as lib_access from "../lib/access.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_bills from "../lib/bills.js";
 import type * as lib_codes from "../lib/codes.js";
+import type * as lib_retention from "../lib/retention.js";
+import type * as lib_settlements from "../lib/settlements.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as members from "../members.js";
 import type * as settlements from "../settlements.js";
@@ -28,8 +32,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auditLogs: typeof auditLogs;
   auth: typeof auth;
   bills: typeof bills;
+  crons: typeof crons;
   groups: typeof groups;
   http: typeof http;
   "lib/aa": typeof lib_aa;
@@ -37,6 +43,8 @@ declare const fullApi: ApiFromModules<{
   "lib/audit": typeof lib_audit;
   "lib/bills": typeof lib_bills;
   "lib/codes": typeof lib_codes;
+  "lib/retention": typeof lib_retention;
+  "lib/settlements": typeof lib_settlements;
   "lib/validators": typeof lib_validators;
   members: typeof members;
   settlements: typeof settlements;

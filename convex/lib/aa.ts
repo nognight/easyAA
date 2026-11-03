@@ -24,7 +24,7 @@ export function round2(value: number): number {
 }
 
 /**
- * Equal split (AA) across all active members.
+ * Equal split across participants, preserving departed members in financial history.
  *
  * total expense    = sum of all bills
  * share per person = total expense / number of members
@@ -33,32 +33,36 @@ export function round2(value: number): number {
 export function computeBalances(
   bills: Pick<Doc<'bills'>, 'payerId' | 'amount'>[],
   members: Pick<Doc<'members'>, '_id' | 'name' | 'status'>[],
-  activeOnly = true,
+  activeOnly = false,
 ): Balance[] {
   const pool = activeOnly
     ? members.filter((member) => member.status === 'ACTIVE')
     : members
-  const total = bills.reduce((sum, bill) => sum + bill.amount, 0)
-  const share = pool.length > 0 ? total / pool.length : 0
+  const totalCents = bills.reduce(
+    (sum, bill) => sum + Math.round(bill.amount * 100),
+    0,
+  )
+  const baseShare = pool.length > 0 ? Math.floor(totalCents / pool.length) : 0
+  const remainder = pool.length > 0 ? totalCents % pool.length : 0
 
-  return pool.map((member) => {
-    const paid = bills
+  return pool.map((member, index) => {
+    const paidCents = bills
       .filter((bill) => bill.payerId === member._id)
-      .reduce((sum, bill) => sum + bill.amount, 0)
-
+      .reduce((sum, bill) => sum + Math.round(bill.amount * 100), 0)
+    const shareCents = baseShare + (index < remainder ? 1 : 0)
     return {
       memberId: member._id,
       name: member.name,
-      paid: round2(paid),
-      share: round2(share),
-      net: round2(paid - share),
+      paid: paidCents / 100,
+      share: shareCents / 100,
+      net: (paidCents - shareCents) / 100,
     }
   })
 }
 
 /**
  * Optimized settlement: greedily match the largest debtor with the largest
- * creditor, which minimizes the number of transfers. Runs in O(n log n).
+ * creditor, producing a compact plan. Runs in O(n log n).
  */
 export function computeSettlement(balances: Balance[]): Transfer[] {
   const creditors = balances

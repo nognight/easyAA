@@ -107,3 +107,14 @@ export function assertNotArchived(access: GroupAccess): void {
     throw new Error('This group is archived and is read-only')
   }
 }
+
+/** Private group data is available to its owner and current participants. */
+export async function requireGroupRead(
+  ctx: QueryCtx | MutationCtx,
+  groupId: Id<'groups'>,
+) {
+  const actor = await requireActor(ctx)
+  const access = await resolveGroupAccess(ctx, groupId, actor)
+  assertActive(access, 'read group data')
+  return access
+}

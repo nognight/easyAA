@@ -7,6 +7,7 @@ import {
   assertActive,
   assertNotArchived,
   requireActor,
+  requireGroupRead,
   resolveGroupAccess,
 } from './lib/access'
 import { recordAudit } from './lib/audit'
@@ -24,15 +25,28 @@ async function loadGroupState(
     .query('bills')
     .withIndex('by_group', (q) => q.eq('groupId', groupId))
     .collect()
-  return { members, bills }
+  const paid = await ctx.db
+    .query('settlements')
+    .withIndex('by_group_and_status', (q) =>
+      q.eq('groupId', groupId).eq('status', 'SETTLED'),
+    )
+    .collect()
+  const balances = computeBalances(bills, members)
+  for (const transfer of paid) {
+    const from = balances.find((b) => b.memberId === transfer.fromMemberId)
+    const to = balances.find((b) => b.memberId === transfer.toMemberId)
+    if (from) from.net = Math.round((from.net + transfer.amount) * 100) / 100
+    if (to) to.net = Math.round((to.net - transfer.amount) * 100) / 100
+  }
+  return balances
 }
 
 /** Net balance per active member — drives the dashboard and settlement pages. */
 export const balances = query({
   args: { groupId: v.id('groups') },
   handler: async (ctx, args) => {
-    const { members, bills } = await loadGroupState(ctx, args.groupId)
-    return computeBalances(bills, members)
+    await requireGroupRead(ctx, args.groupId)
+    return await loadGroupState(ctx, args.groupId)
   },
 })
 
@@ -40,8 +54,8 @@ export const balances = query({
 export const preview = query({
   args: { groupId: v.id('groups') },
   handler: async (ctx, args) => {
-    const { members, bills } = await loadGroupState(ctx, args.groupId)
-    const balances = computeBalances(bills, members)
+    await requireGroupRead(ctx, args.groupId)
+    const balances = await loadGroupState(ctx, args.groupId)
     const transfers = computeSettlement(balances)
     const names: Record<string, string> = {}
     for (const balance of balances) {
@@ -57,6 +71,7 @@ export const list = query({
     status: v.optional(settlementStatus),
   },
   handler: async (ctx, args) => {
+    await requireGroupRead(ctx, args.groupId)
     const { status } = args
     if (status !== undefined) {
       return await ctx.db
@@ -85,8 +100,7 @@ export const plan = mutation({
     assertNotArchived(access)
     assertActive(access, 'generate a settlement plan')
 
-    const { members, bills } = await loadGroupState(ctx, args.groupId)
-    const transfers = computeSettlement(computeBalances(bills, members))
+    const transfers = computeSettlement(await loadGroupState(ctx, args.groupId))
 
     const previous = await ctx.db
       .query('settlements')
@@ -135,6 +149,9 @@ export const markSettled = mutation({
     assertNotArchived(access)
     assertActive(access, 'update settlements')
 
+    if (!access.isOwner && access.member?._id !== settlement.toMemberId) {
+      throw new Error('Only the recipient or group owner can confirm payment')
+    }
     if (settlement.status === 'SETTLED') return
 
     await ctx.db.patch(args.settlementId, { status: 'SETTLED' })
