@@ -1,0 +1,65 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  validate-branch:
+    name: Require main branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check selected branch
+        env:
+          SELECTED_REF: ${{ github.ref }}
+        run: |
+          if [ "$SELECTED_REF" != 'refs/heads/main' ]; then
+            echo '::error::Production deployment must run from main.'
+            exit 1
+          fi
+
+  checks:
+    name: Verify selected commit
+    needs: validate-branch
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy Vercel and Convex
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://easyaa.vercel.app
+    env:
+      VERCEL_ORG_ID: team_qTcYCaAhDdtA7otnomxoBWbi
+      VERCEL_PROJECT_ID: prj_tRHZZucn0t0fu4POcFNtS26RJNDe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check deployment credential
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo '::error::Add the VERCEL_TOKEN Actions secret to this repository or its production environment.'
+            exit 1
+          fi
+      - name: Install Vercel CLI
+        run: npm install --global vercel@59.1.4
+      # Vercel runs vercel.json's build command, which deploys Convex using
+      # the CONVEX_DEPLOY_KEY already stored in Vercel's Production environment.
+      - name: Publish production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Deployment summary
+        run: echo 'Production deployed to https://easyaa.vercel.app (frontend and Convex backend).' >> "$GITHUB_STEP_SUMMARY"

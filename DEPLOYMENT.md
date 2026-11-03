@@ -12,9 +12,34 @@ Production Auth keys and SITE_URL are configured on Convex. The production
 CONVEX_DEPLOY_KEY is stored as a sensitive Vercel environment variable. Local
 credentials live in ignored `.env*.local` files and must stay out of Git.
 
-Deploy subsequent changes with `vercel --prod --yes` from this linked folder.
-The CNB Git remote is unsupported by Vercel's Git integration, so deployment
-currently uses the CLI rather than automatic Git pushes.
+## GitHub Actions
+
+Every push and pull request runs **Build and test**: lint, backend regression
+checks, TypeScript/Vite build, and desktop/mobile Playwright tests. Browser
+reports are saved as workflow artifacts for seven days. CI uses demo mode and
+requires no deployment secrets.
+
+Production deployment runs only when you manually start **Deploy production**:
+
+1. Create a Vercel access token at https://vercel.com/account/settings/tokens
+   with access to the `nognights-projects` team.
+2. Add it as the `VERCEL_TOKEN` Actions secret in this repository:
+   https://github.com/nognight/easyAA/settings/secrets/actions
+   (alternatively, use a secret in the `production` GitHub environment).
+3. Open https://github.com/nognight/easyAA/actions/workflows/deploy.yml,
+   select **Run workflow**, choose **main**, and run it.
+
+The workflow reruns the full build and test suite for the selected commit before
+publishing. Deployments are serialized, and branches other than `main` are
+rejected. Vercel project/team IDs are configured in `deploy.yml`; these are
+public identifiers, not credentials. Vercel runs the existing `vercel.json`
+build command and reads its Production `CONVEX_DEPLOY_KEY` to deploy the backend
+and inject the correct frontend URL. Convex signing keys stay in Convex.
+
+Git pushes do not trigger deployment through these workflows. Keep Vercel's
+native Git auto-deployment disconnected to preserve manual-only publishing.
+You can also deploy locally with `vercel --prod --yes`. The CNB Git remote is
+unsupported by Vercel's Git integration.
 
 The frontend currently renders demo data and its expense forms are placeholders.
 Deployment does not complete the remaining frontend-to-backend integration.
