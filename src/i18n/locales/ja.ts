@@ -152,6 +152,7 @@ const ja: TranslationSchema = {
     titleError: 'タイトルは 2 文字以上で入力してください',
     amount: '金額',
     amountRequired: '金額を入力してください',
+    amountInvalid: '小数点以下2桁以内で有効な金額を入力してください',
     amountPositive: '金額は 0 より大きい必要があります',
     category: 'カテゴリ',
     payer: '支払者',

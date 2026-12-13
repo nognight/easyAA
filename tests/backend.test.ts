@@ -137,7 +137,7 @@ describe('backend regression coverage', () => {
   })
 
   test('rejects invalid dates and amounts', () => {
-    for (const amount of [NaN, Infinity, 0, -1, 0.001])
+    for (const amount of [NaN, Infinity, 0, -1, 0.001, 1e-9, 1.00000001])
       expect(() => assertAmount(amount)).toThrow()
     expect(() => assertAmount(0.29)).not.toThrow()
     expect(() => assertBillDate('2026-02-30')).toThrow()

@@ -32,6 +32,7 @@ import { useTranslation } from '~/i18n/useTranslation'
 import { categoryLabel } from '~/lib/categoryLabel'
 import { formatCurrency } from '~/lib/settlement'
 import type { Bill, BillCategory } from '~/lib/types'
+import { isValidAmount } from '../../shared/expenses'
 
 export const Route = createFileRoute('/group/$groupId/bills')({
   component: BillsPage,
@@ -240,8 +241,13 @@ function BillsPage() {
                     onChange: ({ value }) => {
                       const parsed = Number(value)
                       if (value === '') return t('bills.amountRequired')
-                      if (Number.isNaN(parsed) || parsed <= 0)
+                      if (!Number.isFinite(parsed) || parsed <= 0)
                         return t('bills.amountPositive')
+                      if (
+                        !isValidAmount(parsed) ||
+                        !/^(?:\d+\.?\d*|\.\d+)$/.test(value.trim())
+                      )
+                        return t('bills.amountInvalid')
                       return undefined
                     },
                   }}

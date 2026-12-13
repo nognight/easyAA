@@ -1,3 +1,4 @@
+import { splitExpenses } from '../../shared/expenses'
 import type { Bill, Member, Settlement } from './types'
 
 export interface Balance {
@@ -9,37 +10,16 @@ export interface Balance {
   net: number
 }
 
-/**
- * Equal split (AA) across all active members.
- *
- * total expense    = sum of all bills
- * share per person = total expense / number of members
- * net balance      = actual paid - expected share
- */
+/** Include departed members by default to preserve their payments and shares. */
 export function computeBalances(
   bills: Bill[],
   members: Member[],
-  activeOnly = true,
+  activeOnly = false,
 ): Balance[] {
   const pool = activeOnly
     ? members.filter((m) => m.status === 'ACTIVE')
     : members
-  const total = bills.reduce((sum, b) => sum + b.amount, 0)
-  const share = pool.length > 0 ? total / pool.length : 0
-
-  return pool.map((member) => {
-    const paid = bills
-      .filter((b) => b.payerId === member.id)
-      .reduce((sum, b) => sum + b.amount, 0)
-
-    return {
-      memberId: member.id,
-      name: member.name,
-      paid: round2(paid),
-      share: round2(share),
-      net: round2(paid - share),
-    }
-  })
+  return splitExpenses(bills, pool)
 }
 
 export interface SettlementOptions {

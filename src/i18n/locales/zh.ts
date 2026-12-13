@@ -147,6 +147,7 @@ const zh: TranslationSchema = {
     titleError: '标题至少需要 2 个字符',
     amount: '金额',
     amountRequired: '请输入金额',
+    amountInvalid: '请输入有效金额，最多保留两位小数',
     amountPositive: '金额必须大于 0',
     category: '分类',
     payer: '支付人',

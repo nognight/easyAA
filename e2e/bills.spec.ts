@@ -30,6 +30,14 @@ test.describe('Expenses', () => {
     await fillField(page, 'Amount', '0')
     await expect(page.getByText('Amount must be greater than 0')).toBeVisible()
 
+    await fillField(page, 'Amount', '1.001')
+    await expect(
+      page.getByText('Enter a valid amount with up to 2 decimal places'),
+    ).toBeVisible()
+
+    await fillField(page, 'Amount', 'Infinity')
+    await expect(page.getByText('Amount must be greater than 0')).toBeVisible()
+
     await fillField(page, 'Amount', 'abc')
     await expect(page.getByText('Amount must be greater than 0')).toBeVisible()
   })

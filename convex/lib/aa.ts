@@ -1,3 +1,4 @@
+import { splitExpenses } from '../../shared/expenses'
 import type { Doc, Id } from '../_generated/dataModel'
 
 export interface Balance {
@@ -23,13 +24,7 @@ export function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-/**
- * Equal split across participants, preserving departed members in financial history.
- *
- * total expense    = sum of all bills
- * share per person = total expense / number of members
- * net balance      = actual paid - expected share
- */
+/** Include departed members by default to preserve their payments and shares. */
 export function computeBalances(
   bills: Pick<Doc<'bills'>, 'payerId' | 'amount'>[],
   members: Pick<Doc<'members'>, '_id' | 'name' | 'status'>[],
@@ -38,26 +33,10 @@ export function computeBalances(
   const pool = activeOnly
     ? members.filter((member) => member.status === 'ACTIVE')
     : members
-  const totalCents = bills.reduce(
-    (sum, bill) => sum + Math.round(bill.amount * 100),
-    0,
+  return splitExpenses(
+    bills,
+    pool.map(({ _id, name }) => ({ id: _id, name })),
   )
-  const baseShare = pool.length > 0 ? Math.floor(totalCents / pool.length) : 0
-  const remainder = pool.length > 0 ? totalCents % pool.length : 0
-
-  return pool.map((member, index) => {
-    const paidCents = bills
-      .filter((bill) => bill.payerId === member._id)
-      .reduce((sum, bill) => sum + Math.round(bill.amount * 100), 0)
-    const shareCents = baseShare + (index < remainder ? 1 : 0)
-    return {
-      memberId: member._id,
-      name: member.name,
-      paid: paidCents / 100,
-      share: shareCents / 100,
-      net: (paidCents - shareCents) / 100,
-    }
-  })
 }
 
 /**

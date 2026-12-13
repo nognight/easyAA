@@ -152,6 +152,7 @@ const en = {
     titleError: 'Title must be at least 2 characters',
     amount: 'Amount',
     amountRequired: 'Amount is required',
+    amountInvalid: 'Enter a valid amount with up to 2 decimal places',
     amountPositive: 'Amount must be greater than 0',
     category: 'Category',
     payer: 'Payer',

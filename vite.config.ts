@@ -5,6 +5,21 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // Cache the React runtime independently across app releases.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-runtime',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     // must come before the react plugin
     tanstackRouter({

@@ -72,6 +72,7 @@ export default defineConfig({
     stderr: 'pipe',
     env: {
       // Keep the shell on mock data and make join links deterministic.
+      VITE_CONVEX_URL: '',
       VITE_APP_BASE_URL: BASE_URL,
     },
   },
