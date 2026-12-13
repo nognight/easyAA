@@ -139,6 +139,24 @@ const en = {
     settleUp: 'Settle up',
     paidAmount: 'paid {{amount}}',
   },
+  scan: {
+    title: 'Scan receipt',
+    help: 'Choose a clear, upright photo or use your camera. Your image stays on this device. The first scan downloads language data.',
+    photo: 'Choose photo',
+    camera: 'Use camera',
+    capture: 'Capture receipt',
+    reading: 'Reading receipt…',
+    review:
+      'Check these details. Applying them replaces the matching fields. You can edit them before saving.',
+    apply: 'Use details',
+    retry: 'Scan again',
+    noTotal: 'No total found. Check the amount in the form.',
+    cameraError:
+      'Camera unavailable. Allow camera access on HTTPS or localhost, or choose a photo.',
+    scanError:
+      'Could not read this image. Try a JPEG or PNG and check your connection.',
+    empty: 'No receipt details found. Try a sharper photo with even lighting.',
+  },
   bills: {
     title: 'Expenses',
     subtitle: 'Every active member can add, edit or delete their own expenses.',

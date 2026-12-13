@@ -134,6 +134,22 @@ const zh: TranslationSchema = {
     settleUp: '去结算',
     paidAmount: '已付 {{amount}}',
   },
+  scan: {
+    title: '扫描小票',
+    help: '请选择清晰、正向的照片，或使用相机。图片仅在本机处理，首次扫描需下载语言数据。',
+    photo: '选择照片',
+    camera: '使用相机',
+    capture: '拍摄小票',
+    reading: '正在识别小票…',
+    review: '请核对以下信息。应用后将替换对应字段，保存前可以修改。',
+    apply: '应用信息',
+    retry: '重新扫描',
+    noTotal: '未识别到总额，请在表单中核对金额。',
+    cameraError:
+      '无法使用相机。请在 HTTPS 或 localhost 下允许相机权限，或选择照片。',
+    scanError: '无法读取图片。请尝试 JPEG 或 PNG 格式，并检查网络连接。',
+    empty: '未识别到小票信息。请在光线均匀的环境下拍摄清晰照片。',
+  },
   bills: {
     title: '支出',
     subtitle: '每位在组成员都可以添加、编辑或删除自己的支出。',

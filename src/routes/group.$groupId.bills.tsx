@@ -21,6 +21,7 @@ import { useForm } from '@tanstack/react-form'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
+import { ReceiptScanner } from '~/components/ReceiptScanner'
 import {
   BILL_CATEGORIES,
   categoryColors,
@@ -197,6 +198,13 @@ function BillsPage() {
               <Typography variant="h6">{t('bills.newExpense')}</Typography>
             </Stack>
 
+            <ReceiptScanner
+              onApply={({ title, amount, billDate }) => {
+                if (title) form.setFieldValue('title', title)
+                if (amount) form.setFieldValue('amount', amount)
+                if (billDate) form.setFieldValue('billDate', billDate)
+              }}
+            />
             <form
               onSubmit={(event) => {
                 event.preventDefault()

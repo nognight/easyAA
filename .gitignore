@@ -42,3 +42,6 @@ convex/*.sqlite3
 /blob-report
 /playwright/.cache
 .env*
+
+# Locally served Tesseract assets generated from npm dependencies
+/public/ocr/

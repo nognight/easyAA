@@ -30,6 +30,20 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 - **Responsive from 320px up** — phone drawer navigation, full-screen sheets, and a desktop 16:9 layout
 - **Installable** — a web app manifest and an icon set for Android / iOS home screens
 
+### Scan a receipt
+
+Open **Bills → Scan receipt** and choose a local photo or allow the camera
+on HTTPS or localhost. Capture a clear, upright receipt. Review the suggested
+merchant, total and date, then select **Use details**. Check the currency and
+edit the fields before pressing **Add expense**. Missing fields keep their
+existing values. The scanner does not convert currencies.
+
+Tesseract.js runs in the browser and uses the current interface language
+(English, Simplified Chinese or Japanese). Photos stay on the device.
+The first scan needs a connection to download the worker and language model
+from the app. Both `npm run dev` and `npm run build` prepare these assets in
+`public/ocr` from the installed npm packages.
+
 ## Tech Stack
 
 | Layer | Choice |
@@ -974,7 +988,7 @@ the UI renders `src/data/mock.ts` and the forms stop at `console.info`.
 ### Out of scope for the MVP (product backlog)
 
 Selected participants per expense, weighted / percentage splits, multi-currency
-with exchange rates, Excel / PDF export, receipt OCR and photo entry, AI
+with exchange rates, Excel / PDF export, AI
 insights, payment-platform integration, expense attachments, comments,
 duplicate detection, partial settlement tracking, offline-first PWA support.
 
@@ -989,8 +1003,7 @@ the intent.
   QR codes are persisted, deployment runs from the build.
 - **P1** — audit-log UI, committed cron, unit tests for the AA math, error and
   loading states.
-- **P2** — the product backlog: flexible splits, multi-currency, exports,
-  receipt capture.
+- **P2** — the product backlog: flexible splits, multi-currency and exports.
 
 ## Core Differentiators
 

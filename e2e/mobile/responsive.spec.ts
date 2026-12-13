@@ -88,3 +88,20 @@ test.describe('Mobile layout', () => {
     await expect(page.getByText('Total $1,845.00')).toBeVisible()
   })
 })
+
+test('receipt scanner recovers from an unreadable photo without changing the expense', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await goto(page, paths.bills)
+  await page.getByLabel('Amount').fill('12')
+  await page.getByRole('button', { name: 'Scan receipt' }).click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'broken.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('invalid'),
+  })
+  await expect(page.getByRole('alert')).toContainText('Could not read')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByLabel('Amount')).toHaveValue('12')
+})
