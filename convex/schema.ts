@@ -21,6 +21,7 @@ export default defineSchema({
     ownerId: v.string(),
     inviteCode: v.string(),
     qrCodeUrl: v.optional(v.string()),
+    currency: v.optional(v.string()),
     status: groupStatus,
     createdAt: v.number(),
     closedAt: v.optional(v.number()),

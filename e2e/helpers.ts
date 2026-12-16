@@ -69,6 +69,7 @@ export const paths = {
   settlement: `/group/${mock.group.groupId}/settlement`,
   members: `/group/${mock.group.groupId}/members`,
   archive: `/group/${mock.group.groupId}/archive`,
+  audit: `/group/${mock.group.groupId}/audit`,
   join: `/join/${mock.group.inviteCode}`,
 } as const
 

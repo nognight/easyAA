@@ -88,8 +88,13 @@ export function round2(value: number): number {
 export function formatCurrency(
   value: number,
   locale = 'en-US',
-  currency = 'USD',
+  currency: string | null = 'USD',
 ): string {
+  if (currency === null) {
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
+      value,
+    )
+  }
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,

@@ -11,8 +11,10 @@ import { useForm } from '@tanstack/react-form'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageHeader } from '~/components/PageHeader'
+import { LinkButton } from '~/components/RouterButton'
 import { useTranslation } from '~/i18n/useTranslation'
 import { convexAuthEnabled, useAuth } from '~/lib/auth'
+import { readableError } from '~/lib/errors'
 
 export const Route = createFileRoute('/login')({
   component: LoginPage,
@@ -52,10 +54,7 @@ function LoginPage() {
             ? { name: value.name, flow: 'signUp' }
             : { flow: 'signIn' }),
         })
-        await navigate({
-          to: '/group/$groupId',
-          params: { groupId: DEMO_GROUP_ID },
-        })
+        await navigate({ to: '/' })
       } catch (cause) {
         setError(readableError(cause, t('login.genericError')))
       }
@@ -68,6 +67,22 @@ function LoginPage() {
         title={isSignUp ? t('login.signUpTitle') : t('login.signInTitle')}
         subtitle={t('login.subtitle')}
       />
+
+      {convexAuthEnabled && auth.ready && auth.authenticated ? (
+        <Alert
+          severity="info"
+          variant="outlined"
+          className="mb-4"
+          sx={{ maxWidth: 440 }}
+          action={
+            <LinkButton to="/" size="small">
+              {t('common.backHome')}
+            </LinkButton>
+          }
+        >
+          {t('login.alreadySignedIn')}
+        </Alert>
+      ) : null}
 
       <Card sx={{ maxWidth: 440, width: '100%' }}>
         <CardContent>
@@ -231,12 +246,4 @@ function LoginPage() {
       </Card>
     </>
   )
-}
-
-/** Convex surfaces auth failures as `ConvexError`-ish values; show them plainly. */
-function readableError(cause: unknown, fallback: string): string {
-  if (cause instanceof Error) {
-    return cause.message.replace(/^\[.*?\]\s*/, '')
-  }
-  return fallback
 }

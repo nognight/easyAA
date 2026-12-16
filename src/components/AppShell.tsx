@@ -21,8 +21,9 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
+import { useQuery } from 'convex/react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { LanguageToggle } from '~/components/LanguageToggle'
 import { Logo } from '~/components/Logo'
 import { LinkButton } from '~/components/RouterButton'
@@ -32,33 +33,140 @@ import { useIsDesktop } from '~/hooks/useMediaQuery'
 import type { TranslationKey } from '~/i18n/useTranslation'
 import { useTranslation } from '~/i18n/useTranslation'
 import { useAuth } from '~/lib/auth'
+import { hasConvex } from '~/lib/convex'
+import type { GroupStatus } from '~/lib/types'
+import { api } from '../../convex/_generated/api'
 
 interface NavItem {
   /** Translation key rather than a literal label, so the nav follows the language. */
   labelKey: TranslationKey
   to: string
+  exact?: boolean
 }
 
-const navItems: NavItem[] = [
-  { labelKey: 'nav.home', to: '/' },
-  { labelKey: 'nav.group', to: '/group/grp_1' },
-  { labelKey: 'nav.bills', to: '/group/grp_1/bills' },
-  { labelKey: 'nav.stats', to: '/group/grp_1/stats' },
-  { labelKey: 'nav.settlement', to: '/group/grp_1/settlement' },
-  { labelKey: 'nav.members', to: '/group/grp_1/members' },
-]
+interface ActiveGroupSummary {
+  id: string
+  name: string
+  status: GroupStatus
+}
 
-function isActive(pathname: string, to: string): boolean {
-  return to === '/' ? pathname === '/' : pathname.startsWith(to)
+function extractGroupIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/group\/([^/]+)/)
+  if (!match) return null
+  const segment = match[1]
+  if (!segment || segment === 'create') return null
+  return decodeURIComponent(segment)
+}
+
+function buildNavItems(groupId: string | null): NavItem[] {
+  const items: NavItem[] = [{ labelKey: 'nav.home', to: '/', exact: true }]
+  if (groupId) {
+    items.push(
+      { labelKey: 'nav.group', to: `/group/${groupId}`, exact: true },
+      { labelKey: 'nav.bills', to: `/group/${groupId}/bills` },
+      { labelKey: 'nav.stats', to: `/group/${groupId}/stats` },
+      { labelKey: 'nav.settlement', to: `/group/${groupId}/settlement` },
+      { labelKey: 'nav.members', to: `/group/${groupId}/members` },
+    )
+  }
+  return items
+}
+
+function isActive(pathname: string, item: NavItem): boolean {
+  if (item.exact) return pathname === item.to
+  return pathname === item.to || pathname.startsWith(`${item.to}/`)
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  if (!hasConvex) {
+    return <DemoAppShell>{children}</DemoAppShell>
+  }
+  return <ConvexAppShell>{children}</ConvexAppShell>
+}
+
+function DemoAppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const pathGroupId = extractGroupIdFromPath(pathname)
+  const navGroupId = pathGroupId ?? mockGroup.id
+  return (
+    <AppShellView
+      pathname={pathname}
+      navGroupId={navGroupId}
+      activeGroup={{
+        id: navGroupId,
+        name: mockGroup.name,
+        status: mockGroup.status,
+      }}
+    >
+      {children}
+    </AppShellView>
+  )
+}
+
+function ConvexAppShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const auth = useAuth()
+  const pathGroupId = extractGroupIdFromPath(pathname)
+
+  const viewer = useQuery(
+    api.groups.viewer,
+    pathGroupId ? { groupId: pathGroupId } : 'skip',
+  )
+  const myGroups = useQuery(
+    api.groups.listMine,
+    auth.authenticated ? {} : 'skip',
+  )
+
+  const activeGroup = useMemo<ActiveGroupSummary | null>(() => {
+    if (viewer?.status === 'ok') {
+      return {
+        id: viewer.group._id,
+        name: viewer.group.name,
+        status: viewer.group.status,
+      }
+    }
+    const first = myGroups?.[0]
+    if (first) {
+      return {
+        id: first._id,
+        name: first.name,
+        status: first.status,
+      }
+    }
+    return null
+  }, [myGroups, viewer])
+
+  const navGroupId = pathGroupId ?? activeGroup?.id ?? null
+
+  return (
+    <AppShellView
+      pathname={pathname}
+      navGroupId={navGroupId}
+      activeGroup={activeGroup}
+    >
+      {children}
+    </AppShellView>
+  )
+}
+
+function AppShellView({
+  pathname,
+  navGroupId,
+  activeGroup,
+  children,
+}: {
+  pathname: string
+  navGroupId: string | null
+  activeGroup: ActiveGroupSummary | null
+  children: ReactNode
+}) {
   const navigate = useNavigate()
   const auth = useAuth()
   const { t } = useTranslation()
   const [navOpen, setNavOpen] = useState(false)
   const isDesktop = useIsDesktop()
+
+  const navItems = useMemo(() => buildNavItems(navGroupId), [navGroupId])
 
   // Close the mobile drawer as soon as we are wide enough for the inline nav,
   // and whenever a navigation happens. The body only calls the setter, so the
@@ -117,7 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {isDesktop ? (
             <Stack direction="row" spacing={0.5} sx={{ ml: 2 }}>
               {navItems.map((item) => {
-                const active = isActive(pathname, item.to)
+                const active = isActive(pathname, item)
                 return (
                   <Button
                     key={item.to}
@@ -159,20 +267,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Tooltip>
           ) : null}
 
-          <Tooltip
-            title={`${mockGroup.name} · ${t(`common.status.${mockGroup.status}`)}`}
-          >
-            <Chip
-              label={`${mockGroup.name} · ${t(`common.status.${mockGroup.status}`)}`}
-              size="small"
-              color="success"
-              variant="outlined"
-              sx={{
-                display: { xs: 'none', lg: 'inline-flex' },
-                maxWidth: 260,
-              }}
-            />
-          </Tooltip>
+          {activeGroup ? (
+            <Tooltip
+              title={`${activeGroup.name} · ${t(`common.status.${activeGroup.status}`)}`}
+            >
+              <Chip
+                label={`${activeGroup.name} · ${t(`common.status.${activeGroup.status}`)}`}
+                size="small"
+                color={activeGroup.status === 'ACTIVE' ? 'success' : 'default'}
+                variant="outlined"
+                sx={{
+                  display: { xs: 'none', lg: 'inline-flex' },
+                  maxWidth: 260,
+                }}
+              />
+            </Tooltip>
+          ) : null}
         </Toolbar>
       </AppBar>
 
@@ -205,7 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={item.to}
               component={RouterLink}
               to={item.to}
-              selected={isActive(pathname, item.to)}
+              selected={isActive(pathname, item)}
               onClick={() => setNavOpen(false)}
               sx={{ minHeight: 48 }}
             >

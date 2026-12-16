@@ -16,11 +16,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '~/components/PageHeader'
 import { LinkButton } from '~/components/RouterButton'
 import { StatCard } from '~/components/StatCard'
-import { mockBills, mockMembers } from '~/data/mock'
 import { useLocale } from '~/hooks/useLocale'
 import { useTranslation } from '~/i18n/useTranslation'
 import { categoryLabel } from '~/lib/categoryLabel'
-import { computeBalances, formatCurrency } from '~/lib/settlement'
+import { useGroupData } from '~/lib/groupContext'
+import { formatCurrency } from '~/lib/settlement'
 
 export const Route = createFileRoute('/group/$groupId/')({
   component: GroupDashboardPage,
@@ -29,13 +29,15 @@ export const Route = createFileRoute('/group/$groupId/')({
 function GroupDashboardPage() {
   const { groupId } = Route.useParams()
   const { t } = useTranslation()
-  const { locale, currency } = useLocale()
+  const { locale } = useLocale()
+  const { bills, activeMembers, balances, currency, isArchived } =
+    useGroupData()
   const money = (value: number) => formatCurrency(value, locale, currency)
 
-  const total = mockBills.reduce((sum, bill) => sum + bill.amount, 0)
-  const balances = computeBalances(mockBills, mockMembers)
+  const total = bills.reduce((sum, bill) => sum + bill.amount, 0)
   const perPerson = balances[0]?.share ?? 0
-  const days = new Set(mockBills.map((bill) => bill.billDate)).size
+  const days = new Set(bills.map((bill) => bill.billDate)).size
+  const recentBills = bills.slice(-4).reverse()
 
   return (
     <>
@@ -43,13 +45,15 @@ function GroupDashboardPage() {
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle')}
         action={
-          <LinkButton
-            to="/group/$groupId/bills"
-            params={{ groupId }}
-            variant="contained"
-          >
-            {t('dashboard.addExpense')}
-          </LinkButton>
+          isArchived ? undefined : (
+            <LinkButton
+              to="/group/$groupId/bills"
+              params={{ groupId }}
+              variant="contained"
+            >
+              {t('dashboard.addExpense')}
+            </LinkButton>
+          )
         }
       />
 
@@ -58,14 +62,14 @@ function GroupDashboardPage() {
           <StatCard
             label={t('dashboard.totalExpenses')}
             value={money(total)}
-            hint={t('dashboard.billsCount', { count: mockBills.length })}
+            hint={t('dashboard.billsCount', { count: bills.length })}
             icon={<ReceiptLongIcon color="primary" />}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <StatCard
             label={t('dashboard.members')}
-            value={String(mockMembers.length)}
+            value={String(activeMembers.length)}
             hint={t('dashboard.activeParticipants')}
             icon={<GroupIcon color="primary" />}
           />
@@ -112,11 +116,17 @@ function GroupDashboardPage() {
                   {t('common.viewAll')}
                 </LinkButton>
               </Stack>
-              <List disablePadding>
-                {mockBills
-                  .slice(-4)
-                  .reverse()
-                  .map((bill) => (
+              {recentBills.length === 0 ? (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  className="py-4"
+                >
+                  {t('dashboard.noExpenses')}
+                </Typography>
+              ) : (
+                <List disablePadding>
+                  {recentBills.map((bill) => (
                     <ListItem key={bill.id} disableGutters divider>
                       <ListItemAvatar>
                         <Avatar
@@ -137,7 +147,8 @@ function GroupDashboardPage() {
                       </Typography>
                     </ListItem>
                   ))}
-              </List>
+                </List>
+              )}
             </CardContent>
           </Card>
         </Grid>

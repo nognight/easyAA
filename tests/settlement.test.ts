@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest'
 import { mockBills, mockMembers } from '../src/data/mock'
-import { computeBalances, computeSettlement } from '../src/lib/settlement'
+import {
+  computeBalances,
+  computeSettlement,
+  formatCurrency,
+} from '../src/lib/settlement'
 
 test('an uneven split allocates every cent and settles in full', () => {
   const members = mockMembers.slice(0, 3)
@@ -21,4 +25,11 @@ test('departed payers retain credit unless the split is active-only', () => {
   const bills = [{ ...mockBills[0], payerId: members[1].id, amount: 10 }]
   expect(computeBalances(bills, members).map((b) => b.net)).toEqual([-5, 5])
   expect(computeBalances(bills, members, true).map((b) => b.net)).toEqual([0])
+})
+
+test('unset currency stays symbol-free across languages', () => {
+  for (const locale of ['en-US', 'zh-CN', 'ja-JP']) {
+    expect(formatCurrency(1234.56, locale, null)).toBe('1,234.56')
+  }
+  expect(formatCurrency(1234, 'en-US', 'JPY')).toBe('¥1,234')
 })

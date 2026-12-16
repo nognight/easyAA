@@ -98,4 +98,26 @@ test.describe('Expenses', () => {
     // 1,820.00 - 120.00
     await expect(page.getByText('Total $1,700.00')).toBeVisible()
   })
+
+  test('edits an existing expense and updates the total', async ({ page }) => {
+    await goto(page, paths.bills)
+
+    await page
+      .getByRole('button', { name: 'Edit expense Airport transfer' })
+      .click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('Title').fill('Shuttle bus')
+    await dialog.getByLabel('Amount').fill('150')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+
+    await expect(dialog).toBeHidden()
+    await expect(page.getByText('Updated “Shuttle bus”.')).toBeVisible()
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Shuttle bus' }),
+    ).toContainText('$150.00')
+    // 1,820.00 - 120.00 + 150.00
+    await expect(page.getByText('Total $1,850.00')).toBeVisible()
+  })
 })

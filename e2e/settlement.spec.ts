@@ -73,4 +73,23 @@ test.describe('Settlement', () => {
       .click()
     await expect(page.getByRole('dialog')).toBeHidden()
   })
+
+  test('saves a settlement plan and marks a transfer settled', async ({
+    page,
+  }) => {
+    await goto(page, paths.settlement)
+
+    await page.getByRole('button', { name: 'Save settlement plan' }).click()
+    await expect(
+      page.getByText('Saved settlement plan with 3 transfers.'),
+    ).toBeVisible()
+    await expect(page.getByText('Tracked transfers')).toBeVisible()
+
+    const markButtons = page.getByRole('button', { name: 'Mark settled' })
+    await expect(markButtons).toHaveCount(3)
+    await markButtons.first().click()
+
+    await expect(page.getByText('SETTLED', { exact: true })).toHaveCount(1)
+    await expect(markButtons).toHaveCount(2)
+  })
 })

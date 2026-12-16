@@ -41,8 +41,9 @@ native Git auto-deployment disconnected to preserve manual-only publishing.
 You can also deploy locally with `vercel --prod --yes`. The CNB Git remote is
 unsupported by Vercel's Git integration.
 
-The frontend currently renders demo data and its expense forms are placeholders.
-Deployment does not complete the remaining frontend-to-backend integration.
+The frontend reads from and writes to Convex whenever `VITE_CONVEX_URL` is
+configured, and falls back to the local demo dataset when it is empty (such as
+in CI browser tests).
 
 ## Accounts and production backend
 

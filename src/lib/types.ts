@@ -14,6 +14,7 @@ export interface Group {
   ownerId: string
   inviteCode: string
   qrCodeUrl: string
+  currency?: string
   status: GroupStatus
   createdAt: string
   closedAt?: string
@@ -26,6 +27,7 @@ export interface Member {
   joinedAt: string
   leftAt?: string
   status: MemberStatus
+  userId?: string
 }
 
 export interface Bill {
@@ -46,4 +48,28 @@ export interface Settlement {
   fromMemberId: string
   toMemberId: string
   amount: number
+}
+
+export type SettlementStatus = 'PENDING' | 'SETTLED'
+
+export interface PersistedSettlement extends Settlement {
+  id: string
+  groupId: string
+  status: SettlementStatus
+  createdAt: string
+}
+
+export type AuditActorType = 'OWNER' | 'MEMBER' | 'SYSTEM'
+
+export interface AuditLogEntry {
+  id: string
+  groupId: string
+  actorId?: string
+  actorType: AuditActorType
+  action: string
+  targetTable?: string
+  targetId?: string
+  payload?: unknown
+  createdAt: number
+  expiresAt: number
 }

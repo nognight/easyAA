@@ -24,9 +24,10 @@ export function parseTtlDays(raw: string | undefined | null): number | null {
 
 /** Effective TTL in days: `AUDIT_LOG_TTL_DAYS` when valid, else 14. */
 export function auditLogTtlDays(): number {
-  return (
-    parseTtlDays(process.env.AUDIT_LOG_TTL_DAYS) ?? DEFAULT_AUDIT_LOG_TTL_DAYS
-  )
+  const env = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env
+  return parseTtlDays(env?.AUDIT_LOG_TTL_DAYS) ?? DEFAULT_AUDIT_LOG_TTL_DAYS
 }
 
 /** Effective TTL in milliseconds. */

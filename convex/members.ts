@@ -105,6 +105,53 @@ export const join = mutation({
   },
 })
 
+/** Owner-only: add a named participant directly without an invite scan. */
+export const add = mutation({
+  args: { groupId: v.id('groups'), name: v.string() },
+  handler: async (ctx, args) => {
+    const actor = await requireActor(ctx)
+    const access = await resolveGroupAccess(ctx, args.groupId, actor)
+    assertNotArchived(access)
+    assertOwner(access, 'add members')
+
+    const name = args.name.trim()
+    if (name.length < 2) {
+      throw new Error('Display name must be at least 2 characters')
+    }
+
+    const taken = await ctx.db
+      .query('members')
+      .withIndex('by_group_and_name', (q) =>
+        q.eq('groupId', args.groupId).eq('name', name),
+      )
+      .first()
+
+    if (taken !== null) {
+      throw new Error('That display name is already taken in this group')
+    }
+
+    await clearPendingSettlements(ctx, args.groupId)
+    const memberId = await ctx.db.insert('members', {
+      groupId: args.groupId,
+      name,
+      status: 'ACTIVE',
+      joinedAt: Date.now(),
+    })
+
+    await recordAudit(ctx, {
+      groupId: args.groupId,
+      actorId: actor.userId,
+      actorType: 'OWNER',
+      action: 'member.add',
+      targetTable: 'members',
+      targetId: memberId,
+      payload: { name },
+    })
+
+    return { memberId }
+  },
+})
+
 export const list = query({
   args: {
     groupId: v.id('groups'),

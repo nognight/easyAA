@@ -12,6 +12,7 @@ const screens = [
   { name: 'settlement', path: paths.settlement },
   { name: 'members', path: paths.members },
   { name: 'archive', path: paths.archive },
+  { name: 'audit', path: paths.audit },
 ] as const
 
 test.describe('Mobile layout', () => {

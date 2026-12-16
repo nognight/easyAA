@@ -19,9 +19,18 @@ test.describe('Create group', () => {
 
     await page.getByRole('combobox', { name: 'Currency' }).click()
 
-    for (const currency of ['USD', 'EUR', 'CNY', 'ISK']) {
+    for (const currency of ['USD', 'EUR', 'CNY', 'JPY', 'ISK']) {
       await expect(page.getByRole('option', { name: currency })).toBeVisible()
     }
+  })
+
+  test('locks the currency of a group with bills', async ({ page }) => {
+    await goto(page, paths.dashboard)
+    await page.getByRole('button', { name: 'Rename group' }).click()
+    await expect(
+      page.getByRole('combobox', { name: 'Currency' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.getByText(/Currency is locked/)).toBeVisible()
   })
 
   test('creates a group and opens its dashboard', async ({ page }) => {
