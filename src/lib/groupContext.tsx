@@ -28,6 +28,7 @@ import type {
 } from '~/lib/types'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import type { Split } from '../../shared/expenses'
 
 export type GroupLoadStatus =
   | 'loading'
@@ -36,7 +37,7 @@ export type GroupLoadStatus =
   | 'unauthenticated'
   | 'forbidden'
 
-export interface CreateBillInput {
+export interface CreateBillInput extends Pick<Bill, 'split' | 'exchange'> {
   title: string
   amount: number
   category: BillCategory
@@ -45,7 +46,7 @@ export interface CreateBillInput {
   note?: string
 }
 
-export interface UpdateBillInput {
+export interface UpdateBillInput extends Pick<Bill, 'split' | 'exchange'> {
   title?: string
   amount?: number
   category?: BillCategory
@@ -152,11 +153,15 @@ function DemoGroupProvider({
       isArchived: group.status === 'ARCHIVED',
       currency: group.currency ?? localeCurrency,
       createBill: async (input) => {
+        if (input.exchange && !group.currency)
+          setGroup((prev) => ({ ...prev, currency: localeCurrency }))
         const now = new Date().toISOString()
         const bill: Bill = {
           id: `b_${Date.now()}`,
           groupId,
           title: input.title.trim(),
+          split: input.split,
+          exchange: input.exchange,
           amount: input.amount,
           category: input.category,
           payerId: input.payerId,
@@ -169,6 +174,8 @@ function DemoGroupProvider({
         setBills((prev) => [...prev, bill])
       },
       updateBill: async (billId, patch) => {
+        if (patch.exchange && !group.currency)
+          setGroup((prev) => ({ ...prev, currency: localeCurrency }))
         setBills((prev) =>
           prev.map((bill) =>
             bill.id === billId
@@ -430,6 +437,8 @@ function ConvexGroupProvider({
       id: doc._id,
       groupId: doc.groupId,
       title: doc.title,
+      split: doc.split,
+      exchange: doc.exchange,
       amount: doc.amount,
       category: doc.category,
       payerId: doc.payerId,
@@ -499,6 +508,8 @@ function ConvexGroupProvider({
         await createBillMutation({
           groupId: typedGroupId,
           title: input.title,
+          split: input.split as Split<Id<'members'>> | null | undefined,
+          exchange: input.exchange,
           amount: input.amount,
           category: input.category,
           payerId: input.payerId as Id<'members'>,
@@ -510,6 +521,8 @@ function ConvexGroupProvider({
         await updateBillMutation({
           billId: billId as Id<'bills'>,
           ...(patch.title !== undefined ? { title: patch.title } : {}),
+          split: patch.split as Split<Id<'members'>> | null | undefined,
+          exchange: patch.exchange,
           ...(patch.amount !== undefined ? { amount: patch.amount } : {}),
           ...(patch.category !== undefined ? { category: patch.category } : {}),
           ...(patch.payerId !== undefined

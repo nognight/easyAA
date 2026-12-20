@@ -6,7 +6,7 @@ export interface Balance {
   name: string
   /** Total amount the member actually paid. */
   paid: number
-  /** Equal (AA) share of the group total. */
+  /** Allocated share of the group total. */
   share: number
   /** `paid - share`; positive means the member is owed money. */
   net: number
@@ -26,7 +26,7 @@ export function round2(value: number): number {
 
 /** Include departed members by default to preserve their payments and shares. */
 export function computeBalances(
-  bills: Pick<Doc<'bills'>, 'payerId' | 'amount'>[],
+  bills: Pick<Doc<'bills'>, 'payerId' | 'amount' | 'split'>[],
   members: Pick<Doc<'members'>, '_id' | 'name' | 'status'>[],
   activeOnly = false,
 ): Balance[] {

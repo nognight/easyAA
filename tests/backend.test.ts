@@ -307,3 +307,69 @@ describe('backend regression coverage', () => {
     ).rejects.toThrow('archived')
   })
 })
+
+test('conversions and participant splits are verified before settlement', async () => {
+  const { owner, group, member } = await setup()
+  const { groupId, memberId: payerId } = group
+  const other = await owner.mutation(api.groups.create, {
+    name: 'Other',
+    ownerName: 'Owner',
+  })
+  const exchange = { currency: 'EUR', original: 10, rate: 1.005 }
+  const input = {
+    groupId,
+    payerId,
+    amount: 10.05,
+    exchange,
+    title: 'Tickets',
+    category: 'TICKETS' as const,
+    billDate: '2026-12-20',
+  }
+  const guest = { memberId: member.memberId, weight: 1 }
+  const split = { mode: 'selected' as const, entries: [guest] }
+  const billId = await owner.mutation(api.bills.create, { ...input, split })
+  expect(
+    (await owner.query(api.settlements.preview, { groupId })).transfers,
+  ).toEqual([
+    { fromMemberId: member.memberId, toMemberId: payerId, amount: 10.05 },
+  ])
+  for (const entries of [
+    [],
+    [guest, guest],
+    [{ memberId: other.memberId, weight: 1 }],
+    [{ ...guest, weight: 2 }],
+  ]) {
+    await expect(
+      owner.mutation(api.bills.update, {
+        billId,
+        split: { ...split, entries },
+      }),
+    ).rejects.toThrow()
+  }
+  await expect(
+    owner.mutation(api.bills.update, {
+      billId,
+      split: { ...split, mode: 'percent' },
+    }),
+  ).rejects.toThrow()
+  await expect(
+    owner.mutation(api.bills.update, { billId, amount: 10 }),
+  ).rejects.toThrow()
+  for (const currency of ['USD', 'XYZ'])
+    await expect(
+      owner.mutation(api.bills.create, {
+        ...input,
+        exchange: { ...exchange, currency },
+      }),
+    ).rejects.toThrow()
+  await owner.mutation(api.bills.update, {
+    billId,
+    split: null,
+    exchange: null,
+    amount: 10,
+  })
+  expect(
+    (await owner.query(api.settlements.preview, { groupId })).transfers[0]
+      .amount,
+  ).toBe(5)
+})

@@ -140,10 +140,13 @@ function SettlementPage() {
     <>
       <PageHeader
         title={t('settlement.title')}
-        subtitle={t('settlement.subtitle', {
-          count: members.length,
-          total: money(total),
-        })}
+        subtitle={t(
+          bills.some((b) => b.split) ? 'bills.custom' : 'settlement.subtitle',
+          {
+            count: members.length,
+            total: money(total),
+          },
+        )}
       />
 
       {notice ? (

@@ -1,3 +1,5 @@
+import type { Exchange } from '../../shared/currency'
+import type { Split } from '../../shared/expenses'
 export type GroupStatus = 'ACTIVE' | 'ARCHIVED'
 export type MemberStatus = 'ACTIVE' | 'LEFT'
 
@@ -31,6 +33,8 @@ export interface Member {
 }
 
 export interface Bill {
+  split?: Split | null
+  exchange?: Exchange | null
   id: string
   groupId: string
   title: string

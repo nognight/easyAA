@@ -56,3 +56,37 @@ code {
 #root {
   overflow-x: clip;
 }
+
+.expense-report {
+  display: none;
+}
+
+@media print {
+  body:has(.expense-report) > :not(.expense-report) {
+    display: none;
+  }
+  .expense-report {
+    display: block;
+    color: black;
+    background: white;
+    font-size: 9pt;
+  }
+  .expense-report table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 1rem;
+  }
+  .expense-report caption {
+    font-size: 12pt;
+    padding: 0.5rem;
+  }
+  .expense-report tr {
+    break-inside: avoid;
+  }
+  .expense-report :is(td, th) {
+    border: 1px solid #bbb;
+    padding: 4px;
+    overflow-wrap: anywhere;
+  }
+}

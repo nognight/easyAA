@@ -199,6 +199,22 @@ const ja: TranslationSchema = {
       'レシートの情報が見つかりません。明るさが均一な場所で、鮮明に撮影してください。',
   },
   bills: {
+    currency: '支出の通貨',
+    rate: '為替レート',
+    split: '割り勘の方法',
+    everyone: '全員で均等割り',
+    selected: '選択した人で均等割り',
+    weights: '重み付け',
+    percent: '割合（%）',
+    weight: '重み',
+    badSplit:
+      '参加者を選び、小数点以下2桁以内の正数を入力してください。割合の合計は100にしてください。',
+    badRate:
+      '小数点以下8桁以内の正のレートを入力してください。換算後は0.01以上が必要です。',
+    exportExcel: 'Excel 出力',
+    print: '印刷 / PDF 保存',
+    custom: '{{count}} 人 · 合計 {{total}}',
+    original: '元の金額',
     title: '支出',
     subtitle: '参加中のメンバーは自分の支出を追加・編集・削除できます。',
     totalChip: '合計 {{amount}}',

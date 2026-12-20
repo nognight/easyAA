@@ -35,7 +35,7 @@ function GroupDashboardPage() {
   const money = (value: number) => formatCurrency(value, locale, currency)
 
   const total = bills.reduce((sum, bill) => sum + bill.amount, 0)
-  const perPerson = balances[0]?.share ?? 0
+  const perPerson = balances.length ? total / balances.length : 0
   const days = new Set(bills.map((bill) => bill.billDate)).size
   const recentBills = bills.slice(-4).reverse()
 
@@ -78,7 +78,9 @@ function GroupDashboardPage() {
           <StatCard
             label={t('dashboard.averagePerPerson')}
             value={money(perPerson)}
-            hint={t('dashboard.equalShare')}
+            hint={
+              bills.some((b) => b.split) ? undefined : t('dashboard.equalShare')
+            }
             icon={<SavingsIcon color="primary" />}
           />
         </Grid>

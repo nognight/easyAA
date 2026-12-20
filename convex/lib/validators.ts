@@ -22,3 +22,31 @@ export const settlementStatus = v.union(
   v.literal('PENDING'),
   v.literal('SETTLED'),
 )
+
+export const billOptions = {
+  split: v.optional(
+    v.union(
+      v.null(),
+      v.object({
+        mode: v.union(
+          v.literal('selected'),
+          v.literal('weights'),
+          v.literal('percent'),
+        ),
+        entries: v.array(
+          v.object({ memberId: v.id('members'), weight: v.number() }),
+        ),
+      }),
+    ),
+  ),
+  exchange: v.optional(
+    v.union(
+      v.null(),
+      v.object({
+        currency: v.string(),
+        original: v.number(),
+        rate: v.number(),
+      }),
+    ),
+  ),
+}

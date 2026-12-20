@@ -25,6 +25,12 @@ import Typography from '@mui/material/Typography'
 import { useForm } from '@tanstack/react-form'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { ExpenseExports, splitDescription } from '~/components/ExpenseExports'
+import {
+  ExpenseOptions,
+  expenseValues,
+  initialOptions,
+} from '~/components/ExpenseOptions'
 import { PageHeader } from '~/components/PageHeader'
 import { ReceiptScanner } from '~/components/ReceiptScanner'
 import { BILL_CATEGORIES, categoryColors } from '~/data/mock'
@@ -71,6 +77,8 @@ function BillsPage() {
   } = useGroupData()
   const money = (value: number) => formatCurrency(value, locale, currency)
 
+  const [options, setOptions] = useState(() => initialOptions())
+  const [editOptions, setEditOptions] = useState(() => initialOptions())
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editingBill, setEditingBill] = useState<Bill | null>(null)
@@ -102,7 +110,7 @@ function BillsPage() {
         const trimmedTitle = value.title.trim()
         await createBill({
           title: trimmedTitle,
-          amount: Number(value.amount),
+          ...expenseValues(options, Number(value.amount), currency, t),
           category: value.category,
           payerId,
           billDate: value.billDate,
@@ -110,6 +118,7 @@ function BillsPage() {
         })
         setNotice(t('bills.added', { title: trimmedTitle }))
         form.reset()
+        setOptions(initialOptions())
         if (defaultPayerId) {
           form.setFieldValue('payerId', defaultPayerId)
         }
@@ -144,7 +153,8 @@ function BillsPage() {
   const openEdit = (bill: Bill) => {
     setEditingBill(bill)
     setEditTitle(bill.title)
-    setEditAmount(String(bill.amount))
+    setEditOptions(initialOptions(bill))
+    setEditAmount(String(bill.exchange?.original ?? bill.amount))
     setEditCategory(bill.category)
     setEditPayerId(bill.payerId)
     setEditDate(bill.billDate)
@@ -169,7 +179,7 @@ function BillsPage() {
       const trimmedTitle = editTitle.trim()
       await updateBill(editingBill.id, {
         title: trimmedTitle,
-        amount: Number(editAmount),
+        ...expenseValues(editOptions, Number(editAmount), currency, t),
         category: editCategory,
         payerId: editPayerId,
         billDate: editDate,
@@ -211,6 +221,7 @@ function BillsPage() {
             <Typography variant="h6" className="mb-3">
               {t('bills.listTitle')}
             </Typography>
+            {bills.length > 0 && <ExpenseExports />}
 
             {notice ? (
               <Alert
@@ -313,11 +324,22 @@ function BillsPage() {
                           fontWeight: 600,
                           noWrap: true,
                         }}
-                        secondary={t('bills.rowSecondary', {
-                          category: categoryLabel(t, bill.category),
-                          payer: payer?.name ?? '—',
-                          date: bill.billDate,
-                        })}
+                        secondary={[
+                          t('bills.rowSecondary', {
+                            category: categoryLabel(t, bill.category),
+                            payer: payer?.name ?? '—',
+                            date: bill.billDate,
+                          }),
+                          bill.exchange &&
+                            bill.exchange.original +
+                              ' ' +
+                              bill.exchange.currency +
+                              ' × ' +
+                              bill.exchange.rate,
+                          bill.split && splitDescription(bill, members, t),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       />
                       <Typography
                         fontWeight={600}
@@ -419,7 +441,10 @@ function BillsPage() {
                           input: {
                             startAdornment: (
                               <InputAdornment position="start">
-                                {currencySymbol(locale, currency)}
+                                {currencySymbol(
+                                  locale,
+                                  options.source || currency,
+                                )}
                               </InputAdornment>
                             ),
                           },
@@ -428,6 +453,17 @@ function BillsPage() {
                     )}
                   </form.Field>
 
+                  <form.Subscribe selector={(state) => state.values.amount}>
+                    {(amount) => (
+                      <ExpenseOptions
+                        original={amount}
+                        currency={currency}
+                        members={members}
+                        value={options}
+                        onChange={setOptions}
+                      />
+                    )}
+                  </form.Subscribe>
                   <form.Field name="category">
                     {(field) => (
                       <TextField
@@ -549,11 +585,18 @@ function BillsPage() {
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
-                      {currencySymbol(locale, currency)}
+                      {currencySymbol(locale, editOptions.source || currency)}
                     </InputAdornment>
                   ),
                 },
               }}
+            />
+            <ExpenseOptions
+              original={editAmount}
+              currency={currency}
+              members={members}
+              value={editOptions}
+              onChange={setEditOptions}
             />
             <TextField
               select

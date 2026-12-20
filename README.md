@@ -22,7 +22,9 @@ equal (AA) share automatically, and produces a minimal-transfer settlement plan.
 - **QR code invitation** — members join by scanning a QR code
 - **Anonymous participants** — no sign-up needed, just a display name
 - **Real-time expense tracking and statistics**
-- **Automatic AA (equal split) calculation**
+- **Flexible splits** — everyone, selected participants, weights or percentages
+- **Foreign expenses** — manual exchange rates and original amounts
+- **Expense and balance reports** — Excel and printable PDF
 - **Optimized settlement recommendations** — fewer, simpler transfers
 - **Group archival** — closed groups become read-only for long-term record keeping
 - **Three UI languages** — English, Simplified Chinese and Japanese, switchable in the toolbar
@@ -348,20 +350,9 @@ typed `createFileRoute` paths from it and a clean checkout has no such file.
 
 ## Testing the AA math
 
-The equal-split and settlement logic is implemented twice on purpose:
-
-- `convex/lib/aa.ts` — the backend copy used by `settlements.balances` /
-  `settlements.preview` / `settlements.plan`;
-- `src/lib/settlement.ts` — the client copy used by the mock-data routes.
-
-Both are covered by the demo dataset in `src/data/mock.ts`, and asserted
-end-to-end by `e2e/settlement.spec.ts` / `e2e/stats.spec.ts`. A dedicated unit
-suite is still on the list — see *Current Status*:
-
-- `computeBalances(bills, members)` — applies the AA rule
-  (`net = paid - total / memberCount`).
-- `computeSettlement(balances)` — greedily matches the largest debtor with the
-  largest creditor, producing the fewest possible transfers in `O(n log n)`.
+Both Convex and the demo call `shared/expenses.ts` to calculate balances.
+Run `npm run test:backend` to check allocation, rounding, currency conversion
+and backend permissions. Playwright exercises the expense and settlement screens.
 
 ## Linting, formatting and static analysis (Biome)
 
@@ -525,10 +516,8 @@ Because TanStack Router uses client-side routing, all paths are rewritten to
 hard refresh. Set `VITE_APP_BASE_URL` to the production URL so generated QR
 codes point at the deployed app.
 
-The Convex functions are a separate deployment: `vercel.json` still builds only
-the front end, so run `npx convex deploy` (in CI or as a release step) whenever
-`convex/` changes. Adding it to the build command is on the TODO list above —
-until then a backend change has to be deployed by hand.
+The production build in `vercel.json` runs `npx convex deploy` and passes
+the deployment URL to Vite as `VITE_CONVEX_URL`.
 
 ## User Roles
 
@@ -606,7 +595,9 @@ Bill {
   groupId: string;
 
   title: string;
-  amount: number;
+  amount: number; // Group currency
+  split?: Split | null;
+  exchange?: Exchange | null;
 
   category: BillCategory;
 
@@ -625,18 +616,27 @@ Bill {
 
 ## Sharing Model
 
-The MVP supports **equal split (AA)** across all active members.
+In **Expenses**, use **Split by** when creating or editing a bill.
 
-```text
-Accommodation cost: 4,000
-Members:            4
-Each member pays:   1,000
-```
+- **Everyone equally** pools default expenses before dividing across all
+  group members, including departed members, preserving historical balances.
+- **Selected members equally** divides this bill among checked names only.
+  The payer can be outside the selection.
+- **Weights** divides proportionally. Weights of 1 and 2 allocate one third
+  and two thirds. **Percentages** must total 100. Both accept positive
+  values with up to two decimal places. Leftover cents go to the largest
+  fractional shares, breaking ties in group member order.
 
-Planned enhancements: selected participants, weighted split, percentage-based split, and
-custom allocation rules.
+Choose **Expense currency** to enter a foreign purchase. Enter group currency
+per unit of the purchase currency, with up to eight decimal places. For example,
+EUR 20 at 1.125 USD/EUR adds USD 22.50 to the group. The original amount and
+rate stay on the bill. Older groups must set a currency first.
 
 ## Analytics and Reporting
+
+On **Expenses**, choose **Export Excel** for an XLSX workbook with expense
+and balance sheets. Choose **Print / Save PDF** and select the PDF destination
+in the browser print dialog. Both reports include the full group history.
 
 - **Overview dashboard** — total expenses, number of bills, average expense per person, daily spending
 - **Category analysis** — breakdown by category (pie chart)
@@ -648,7 +648,7 @@ custom allocation rules.
 
 ```text
 Total expense   = sum of all bills
-Share per person = total expense / number of members
+Expected share  = pooled equal share + individual bill allocations
 Net balance     = actual paid - expected share
 ```
 
@@ -958,9 +958,7 @@ implemented.
 
 ### Out of scope for the MVP (product backlog)
 
-Selected participants per expense, weighted / percentage splits, multi-currency
-with exchange rates, Excel / PDF export, AI
-insights, payment-platform integration, expense attachments, comments,
+AI insights, payment-platform integration, expense attachments, comments,
 duplicate detection, partial settlement tracking, offline-first PWA support.
 
 ## Roadmap
@@ -970,8 +968,7 @@ duplicate detection, partial settlement tracking, offline-first PWA support.
 - **P1 (done)** — audit-log UI, committed TTL cron, Vitest AA & backend tests,
   per-group currency, error/empty/loading states, bill editing, member
   management, group archive/reopen, stats date filters.
-- **P2 (product backlog)** — flexible splits, multi-currency exchange rates,
-  and exports.
+- **P2 (done)** — flexible splits, manual exchange rates, Excel and print-to-PDF exports.
 
 ## Core Differentiators
 

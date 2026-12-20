@@ -1,4 +1,8 @@
 import { v } from 'convex/values'
+import { convertExpense, normalizeCurrency } from '../shared/currency'
+import { validSplit } from '../shared/expenses'
+import type { Doc } from './_generated/dataModel'
+import type { MutationCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import {
   assertActive,
@@ -15,11 +19,41 @@ import {
   assertTitle,
 } from './lib/bills'
 import { clearPendingSettlements } from './lib/settlements'
-import { billCategory } from './lib/validators'
+import { billCategory, billOptions } from './lib/validators'
+
+async function validateOptions(
+  ctx: MutationCtx,
+  group: Doc<'groups'>,
+  {
+    amount,
+    exchange,
+    split,
+  }: Pick<Doc<'bills'>, 'amount' | 'exchange' | 'split'>,
+) {
+  if (
+    exchange &&
+    (!group.currency ||
+      normalizeCurrency(exchange.currency) !== exchange.currency ||
+      group.currency === exchange.currency ||
+      convertExpense(exchange) !== amount)
+  )
+    throw new Error('Invalid currency conversion')
+  if (split) {
+    if (!validSplit(split)) throw new Error('Invalid expense split')
+    await Promise.all(
+      split.entries.map(async ({ memberId }) => {
+        const member = await ctx.db.get(memberId)
+        if (member?.groupId !== group._id)
+          throw new Error('Invalid participant')
+      }),
+    )
+  }
+}
 
 export const create = mutation({
   args: {
     groupId: v.id('groups'),
+    ...billOptions,
     title: v.string(),
     amount: v.number(),
     category: billCategory,
@@ -35,6 +69,7 @@ export const create = mutation({
 
     const title = assertTitle(args.title)
     assertAmount(args.amount)
+    await validateOptions(ctx, access.group, args)
     const billDate = assertBillDate(args.billDate)
     await assertGroupMember(ctx, args.groupId, args.payerId)
 
@@ -45,6 +80,8 @@ export const create = mutation({
 
     await clearPendingSettlements(ctx, args.groupId)
     const billId = await ctx.db.insert('bills', {
+      split: args.split,
+      exchange: args.exchange,
       groupId: args.groupId,
       title,
       amount: args.amount,
@@ -64,7 +101,13 @@ export const create = mutation({
       action: 'bill.create',
       targetTable: 'bills',
       targetId: billId,
-      payload: { title, amount: args.amount, payerId: args.payerId },
+      payload: {
+        title,
+        split: args.split,
+        exchange: args.exchange,
+        amount: args.amount,
+        payerId: args.payerId,
+      },
     })
 
     return billId
@@ -74,6 +117,7 @@ export const create = mutation({
 export const update = mutation({
   args: {
     billId: v.id('bills'),
+    ...billOptions,
     title: v.optional(v.string()),
     amount: v.optional(v.number()),
     category: v.optional(billCategory),
@@ -94,6 +138,8 @@ export const update = mutation({
     }
 
     const patch: {
+      split?: typeof bill.split
+      exchange?: typeof bill.exchange
       title?: string
       amount?: number
       category?: typeof bill.category
@@ -101,6 +147,8 @@ export const update = mutation({
       billDate?: string
       note?: string
     } = {}
+    if (args.split !== undefined) patch.split = args.split
+    if (args.exchange !== undefined) patch.exchange = args.exchange
     if (args.title !== undefined) patch.title = assertTitle(args.title)
     if (args.amount !== undefined) {
       assertAmount(args.amount)
@@ -115,6 +163,7 @@ export const update = mutation({
     }
     if (args.note !== undefined) patch.note = args.note.trim() || undefined
 
+    await validateOptions(ctx, access.group, { ...bill, ...patch })
     if (Object.keys(patch).length === 0) return
 
     await clearPendingSettlements(ctx, bill.groupId)

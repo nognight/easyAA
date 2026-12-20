@@ -41,7 +41,8 @@
     "react-dom": "^19.2.8",
     "react-i18next": "^17.0.13",
     "tesseract.js": "^7.0.0",
-    "tesseract.js-core": "^7.0.0"
+    "tesseract.js-core": "^7.0.0",
+    "write-excel-file": "^4.1.21"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",

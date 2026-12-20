@@ -197,6 +197,22 @@ const en = {
     empty: 'No receipt details found. Try a sharper photo with even lighting.',
   },
   bills: {
+    currency: 'Expense currency',
+    rate: 'Exchange rate',
+    split: 'Split by',
+    everyone: 'Everyone equally',
+    selected: 'Selected members equally',
+    weights: 'Weights',
+    percent: 'Percentages',
+    weight: 'Weight',
+    badSplit:
+      'Choose participants and use positive values with up to two decimals. Percentages must total 100.',
+    badRate:
+      'Enter a positive rate with up to eight decimals. The result must be at least 0.01.',
+    exportExcel: 'Export Excel',
+    print: 'Print / Save PDF',
+    custom: '{{count}} members · total {{total}}',
+    original: 'Original',
     title: 'Expenses',
     subtitle: 'Every active member can add, edit or delete their own expenses.',
     totalChip: 'Total {{amount}}',
